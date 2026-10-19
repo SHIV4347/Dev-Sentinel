@@ -1,0 +1,52 @@
+{
+  "security-gate": {
+    "enabled": true,
+    "_description": "Scans code for hardcoded secrets and security vulnerabilities before/after write_to_file and replace_file_content.",
+    "PreToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/hooks/security_gate.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/hooks/security_gate.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "registry-advisor": {
+    "enabled": true,
+    "_description": "Proactively identifies reusable components and injects advisory context prior to model invocation.",
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python .agents/hooks/registry_advisor.py",
+        "timeout": 10
+      }
+    ]
+  },
+  "standards-reminder": {
+    "enabled": true,
+    "_description": "Monitors documentation freshness and warns agents of stale docs or missing changelog entries.",
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python .agents/hooks/standards_reminder.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

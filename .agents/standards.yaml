@@ -1,0 +1,43 @@
+# DevSentinel Engineering Standards Policy
+# Regulates coding style, type safety, and architectural boundaries.
+
+name: "DevSentinel Core Standards"
+version: "1.0.0"
+description: "Mandatory engineering rules for Python development."
+
+rules:
+  - id: "STD001"
+    name: "Function Naming"
+    description: "Function names must strictly use snake_case."
+    rule_type: "naming"
+    enabled: true
+    severity: "MEDIUM"
+    params:
+      target: "function"
+
+  - id: "STD002"
+    name: "Class Naming"
+    description: "Class names must strictly use PascalCase."
+    rule_type: "naming"
+    enabled: true
+    severity: "MEDIUM"
+    params:
+      target: "class"
+
+  - id: "STD003"
+    name: "Type Annotations"
+    description: "Public functions must have type annotations on parameters and return signatures."
+    rule_type: "type_annotations"
+    enabled: true
+    severity: "HIGH"
+    params:
+      check_public_only: true
+
+  - id: "STD004"
+    name: "Function Length Limit"
+    description: "Functions must remain focused and not exceed 50 lines."
+    rule_type: "function_length"
+    enabled: true
+    severity: "LOW"
+    params:
+      max_lines: 50
