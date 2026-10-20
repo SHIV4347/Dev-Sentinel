@@ -12,10 +12,13 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query, Response
 
 from devsentinel.core.config import get_settings
+from devsentinel.core.logging import get_logger
 from devsentinel.core.responses import success_response
 from devsentinel.core.validators import resolve_safe_path
 from devsentinel.modules.reporter.models import ReportFormat
 from devsentinel.modules.reporter.service import ReporterService
+
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/reporter", tags=["Reporter"])
 
@@ -64,3 +67,42 @@ def export_compliance_report(
     media_type = media_types.get(fmt, "text/plain; charset=utf-8")
 
     return Response(content=output, media_type=media_type)
+
+
+@router.get("/audit-log")
+def get_security_audit_log(
+    limit: Annotated[int, Query(description="Maximum log entries to return", ge=1, le=100)] = 30,
+) -> dict[str, Any]:
+    """Retrieve recent Antigravity security gate interception and audit events."""
+    import json
+
+    settings = get_settings()
+    root = settings.workspace_root
+    log_file = root / ".agents" / "security_gate_audit.log"
+    if not log_file.exists() and (root.parent / ".agents" / "security_gate_audit.log").exists():
+        log_file = root.parent / ".agents" / "security_gate_audit.log"
+
+    entries: list[dict[str, Any]] = []
+    if log_file.exists():
+        try:
+            lines = log_file.read_text(encoding="utf-8").strip().splitlines()
+            for line in lines[-limit:]:
+                if line.strip():
+                    try:
+                        entries.append(json.loads(line))
+                    except json.JSONDecodeError:
+                        logger.warning("Skipping malformed audit log entry")
+        except OSError as exc:
+            logger.warning(f"Failed to read audit log file: {exc}")
+    return success_response(data={"entries": list(reversed(entries)), "total": len(entries)})
+
+
+@router.post("/simulate-gate")
+def simulate_security_gate(
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Simulate Antigravity PreToolUse hook evaluation live in browser."""
+    from devsentinel.integrations.antigravity.hooks.security_gate import process_hook_payload
+
+    result = process_hook_payload(payload)
+    return success_response(data=result)

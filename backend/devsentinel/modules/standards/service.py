@@ -134,7 +134,18 @@ class StandardsService:
 
         effective_policy = policy or get_default_policy()
         all_violations: list[Violation] = []
-        ignored_names = {".venv", "venv", ".git", "__pycache__", "node_modules", "dist", "build"}
+        ignored_names = {
+            ".venv",
+            "venv",
+            ".git",
+            "__pycache__",
+            "node_modules",
+            "dist",
+            "build",
+            "tests",
+            ".pytest_cache",
+            ".ruff_cache",
+        }
 
         py_files = [
             p

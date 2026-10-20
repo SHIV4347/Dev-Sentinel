@@ -4,6 +4,33 @@ All meaningful changes to this project are recorded here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.5.1] - 2026-10-20
+
+### Enterprise Light Theme & Antigravity Interactive Intelligence
+
+#### Added
+- **Interactive Antigravity Simulator Sandbox** (`frontend/src/features/AntigravitySimulator.tsx`):
+  - In-browser live playground for testing agent write tool payloads (`write_to_file`, `replace_file_content`).
+  - One-click presets for testing hardcoded credential exposures (OpenAI keys, GitHub PATs, AWS IAM keys) and compliant patterns.
+  - Live intercept output display reflecting real Antigravity `PreToolUse` decisions with copyable remediation alerts.
+- **Live Governance Telemetry Stream** (`frontend/src/features/AuditFeed.tsx`):
+  - Chronological live feed reading real-time agent interceptions from `.agents/security_gate_audit.log`.
+  - Displays decision verdicts (`ALLOWED` / `BLOCKED`), event types, target files, and expandable violation inspector.
+- **Reporter API Hook Telemetry & Simulation Endpoints** (`devsentinel.api.reporter`):
+  - `GET /reporter/audit-log`: Fetches recent Antigravity lifecycle interception events.
+  - `POST /reporter/simulate-gate`: Simulates hook gate decision on arbitrary code buffers.
+- **Enterprise Light Theme Overhaul**:
+  - Transformed frontend from dark mode into a high-contrast enterprise light design (Stripe/Linear aesthetics).
+  - Clean light slate background (`#f8fafc`), floating white glass panels with multi-layer drop shadows, pastel status pills, and high-contrast typography.
+  - Upgraded `HealthScoreDial`, `MetricCard`, `Badge`, `Button`, `Modal`, `DashboardPage`, `ViolationsPage`, `RegistryPage`, `AnalyzerPage`, and `ReporterPage`.
+
+#### Changed
+- **Scanner Performance Optimization** (`devsentinel.modules.analyzer.service`):
+  - Replaced per-file sequential Bandit subprocess calls with batch recursive directory execution (`--exclude tests,.venv,node_modules`).
+  - Scan time reduced from 40+ seconds down to ~0.7 seconds, eliminating API read timeouts.
+- **Test Fixture Exclusions**:
+  - Excluded test fixtures (`tests/`) from production compliance deductions in `SecurityAnalyzer` and `StandardsService`.
+
 ---
 
 ## [0.5.0] - 2026-10-19

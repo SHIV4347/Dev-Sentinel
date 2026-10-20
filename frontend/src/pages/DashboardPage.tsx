@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import {
   ShieldAlert,
+  ShieldCheck,
   Code2,
-  FolderTree,
-  FileCheck,
   RefreshCw,
   Download,
   AlertTriangle,
   Eye,
+  ArrowRight,
+  Cpu,
 } from 'lucide-react';
 import { ComplianceReport, Violation } from '../types/api';
 import { Button } from '../components/shared/Button';
@@ -16,6 +17,8 @@ import { MetricCard } from '../components/shared/MetricCard';
 import { HealthScoreDial } from '../components/shared/HealthScoreDial';
 import { Badge } from '../components/shared/Badge';
 import { Modal } from '../components/shared/Modal';
+import { AntigravitySimulator } from '../features/AntigravitySimulator';
+import { AuditFeed } from '../features/AuditFeed';
 
 export interface DashboardPageProps {
   report: ComplianceReport | null;
@@ -54,219 +57,303 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      {/* Top Welcome / Actions Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 glass-panel rounded-2xl border border-slate-800">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            AI Engineering Governance Dashboard
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Real-time static governance, security gating, and reuse enforcement for AI coding agents.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />}
-            onClick={onRefresh}
-            disabled={loading}
-          >
-            Run Scan
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Download className="w-4 h-4" />}
-            onClick={() => onExport('markdown')}
-          >
-            Export Audit (.md)
-          </Button>
+      {/* Top Welcome / Actions Bar (Clean Enterprise Light Theme) */}
+      <div className="relative overflow-hidden p-6 md:p-8 glass-panel-glow rounded-3xl border border-indigo-200/70 shadow-sm bg-gradient-to-r from-white via-indigo-50/20 to-purple-50/20">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-indigo-200/20 via-purple-200/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Antigravity Governance Engine • Online
+              </span>
+              <span className="text-xs text-slate-500 font-mono hidden sm:inline">• Active Policy: Strict</span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-3">
+              <span>Security & AI Guardrails Command</span>
+            </h1>
+
+            <p className="text-sm text-slate-600 leading-relaxed font-medium">
+              Observes and guides Google Antigravity pair programming. Enforces architectural boundaries,
+              AST component reuse, and blocks hardcoded credential leaks at the tool level.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="secondary"
+              size="md"
+              icon={<RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />}
+              onClick={onRefresh}
+              disabled={loading}
+              className="bg-white border-slate-300 text-slate-700 hover:text-slate-900 shadow-2xs"
+            >
+              {loading ? 'Analyzing Workspace...' : 'Run Fast Scan'}
+            </Button>
+
+            <Button
+              variant="primary"
+              size="md"
+              icon={<Download className="w-4 h-4" />}
+              onClick={() => onExport('markdown')}
+              className="bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20"
+            >
+              Export Audit (.md)
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Hero Grid: Health Score Dial & Metrics */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card
-          title="Repository Health Score"
-          subtitle="Calculated compliance and safety index"
-          className="flex flex-col items-center justify-center"
-          glow={report?.health_score ? report.health_score.score >= 90 : true}
+          title="Repository Health Index"
+          subtitle="Real-time security & architectural compliance"
+          className="flex flex-col items-center justify-between"
+          glow={report?.health_score ? report.health_score.score >= 80 : true}
         >
-          <HealthScoreDial scoreData={report?.health_score} size={190} />
-          <div className="w-full mt-4 pt-4 border-t border-slate-800/80 flex justify-between text-xs text-slate-400">
-            <span>Deductions: -{100 - (report?.health_score?.score ?? 100)} pts</span>
-            <span className="font-semibold text-indigo-400 cursor-pointer hover:underline" onClick={() => onNavigateTab('reporter')}>
-              View Full Report &rarr;
+          <div className="py-2 w-full flex justify-center">
+            <HealthScoreDial scoreData={report?.health_score} size={210} />
+          </div>
+
+          <div className="w-full mt-4 pt-4 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500">
+            <span className="font-mono">
+              Deductions: -{100 - (report?.health_score?.score ?? 100)} pts
             </span>
+            <button
+              onClick={() => onNavigateTab('reporter')}
+              className="font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors"
+            >
+              <span>Full Audit Report</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </Card>
 
-        {/* 4 Metric Cards */}
+        {/* 4 Telemetry Metric Cards */}
         <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <MetricCard
-            label="Total Violations"
+            label="Total Policy Violations"
             value={totalViolations}
-            subtext={`${secViolations} Security + ${stdViolations} Standards`}
-            icon={<AlertTriangle className="w-5 h-5 text-amber-400" />}
+            subtext={`${secViolations} Security Findings + ${stdViolations} Code Standards`}
+            icon={<AlertTriangle className="w-5 h-5 text-amber-500" />}
             color={totalViolations === 0 ? 'success' : totalViolations > 5 ? 'danger' : 'warning'}
+            badge={totalViolations === 0 ? 'CLEAN' : `${totalViolations} ACTIVE`}
           />
+
           <MetricCard
-            label="Hardcoded Secrets / Security"
+            label="Hardcoded Secrets & Exploits"
             value={secViolations}
-            subtext="Bandit & regex pattern findings"
-            icon={<ShieldAlert className="w-5 h-5 text-rose-400" />}
+            subtext="Bandit AST analysis & high-precision entropy regex"
+            icon={<ShieldAlert className="w-5 h-5 text-rose-500" />}
             color={secViolations === 0 ? 'success' : 'danger'}
+            badge={secViolations === 0 ? 'SHIELD ARMED' : 'EXPOSURES DETECTED'}
           />
+
           <MetricCard
-            label="Reusable Components"
+            label="Reusable Components Catalog"
             value={registryCount}
-            subtext="AST indexed utilities available"
-            icon={<Code2 className="w-5 h-5 text-indigo-400" />}
-            color="indigo"
+            subtext="Indexed AST functions, classes, and models"
+            icon={<Code2 className="w-5 h-5 text-sky-600" />}
+            color="cyan"
+            badge="REUSE REGISTRY"
           />
+
           <MetricCard
-            label="Files Monitored"
+            label="Python Source Modules"
             value={filesScanned}
-            subtext="Within workspace boundary"
-            icon={<FolderTree className="w-5 h-5 text-cyan-400" />}
-            color="default"
+            subtext="Excludes test fixtures & dependencies from prod metrics"
+            icon={<Cpu className="w-5 h-5 text-indigo-600" />}
+            color="indigo"
+            badge="ACTIVE SCOPE"
           />
         </div>
       </div>
 
+      {/* Interactive Centerpiece: Antigravity Simulator Sandbox */}
+      <AntigravitySimulator onActionComplete={onRefresh} />
+
       {/* Severity Breakdown Bar */}
-      <Card title="Violation Severity Breakdown">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] as const).map((sev) => {
-            const count = bySeverity[sev] || 0;
-            return (
+      <Card title="Violation Severity Telemetry" subtitle="Multi-tiered risk distribution across repository code">
+        <div className="space-y-4">
+          <div className="h-4 w-full bg-slate-100 rounded-full overflow-hidden flex shadow-inner border border-slate-200">
+            {totalViolations === 0 ? (
               <div
-                key={sev}
-                onClick={() => onNavigateTab('violations')}
-                className="cursor-pointer p-4 rounded-xl border border-slate-800/80 hover:border-slate-700 bg-slate-900/40 hover:bg-slate-800/40 transition-all flex flex-col justify-between"
+                className="h-full bg-emerald-500 rounded-full flex items-center justify-center text-[10px] font-bold text-white tracking-wider"
+                style={{ width: '100%' }}
               >
-                <div className="flex items-center justify-between">
-                  <Badge severity={sev}>{sev}</Badge>
-                </div>
-                <div className="text-2xl font-bold text-white mt-2">{count}</div>
-                <div className="text-xs text-slate-500 mt-0.5">Detected findings</div>
+                100% CLEAN
               </div>
-            );
-          })}
+            ) : (
+              <>
+                <div
+                  style={{
+                    width: `${((bySeverity.CRITICAL ?? 0) / totalViolations) * 100}%`,
+                  }}
+                  className="bg-rose-600 h-full transition-all duration-500"
+                  title={`Critical: ${bySeverity.CRITICAL ?? 0}`}
+                />
+                <div
+                  style={{
+                    width: `${((bySeverity.HIGH ?? 0) / totalViolations) * 100}%`,
+                  }}
+                  className="bg-orange-500 h-full transition-all duration-500"
+                  title={`High: ${bySeverity.HIGH ?? 0}`}
+                />
+                <div
+                  style={{
+                    width: `${((bySeverity.MEDIUM ?? 0) / totalViolations) * 100}%`,
+                  }}
+                  className="bg-amber-400 h-full transition-all duration-500"
+                  title={`Medium: ${bySeverity.MEDIUM ?? 0}`}
+                />
+                <div
+                  style={{
+                    width: `${((bySeverity.LOW ?? 0) / totalViolations) * 100}%`,
+                  }}
+                  className="bg-sky-500 h-full transition-all duration-500"
+                  title={`Low: ${bySeverity.LOW ?? 0}`}
+                />
+                <div
+                  style={{
+                    width: `${((bySeverity.INFO ?? 0) / totalViolations) * 100}%`,
+                  }}
+                  className="bg-slate-400 h-full transition-all duration-500"
+                  title={`Info: ${bySeverity.INFO ?? 0}`}
+                />
+              </>
+            )}
+          </div>
+
+          {/* Legend Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
+            {[
+              { label: 'Critical', count: bySeverity.CRITICAL ?? 0, color: 'bg-rose-500' },
+              { label: 'High', count: bySeverity.HIGH ?? 0, color: 'bg-orange-500' },
+              { label: 'Medium', count: bySeverity.MEDIUM ?? 0, color: 'bg-amber-400' },
+              { label: 'Low', count: bySeverity.LOW ?? 0, color: 'bg-sky-500' },
+              { label: 'Info', count: bySeverity.INFO ?? 0, color: 'bg-slate-400' },
+            ].map((sev) => (
+              <div
+                key={sev.label}
+                className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/90 shadow-2xs"
+              >
+                <div className="flex items-center gap-2">
+                  <span className={`w-2.5 h-2.5 rounded-full ${sev.color}`} />
+                  <span className="text-xs text-slate-700 font-semibold">{sev.label}</span>
+                </div>
+                <span className="font-mono text-xs font-bold text-slate-900">{sev.count}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </Card>
 
-      {/* Immediate Attention List */}
-      <Card
-        title="Immediate Attention: Critical & High Findings"
-        subtitle="Violations requiring prompt remediation"
-        action={
-          <Button variant="ghost" size="sm" onClick={() => onNavigateTab('violations')}>
-            View All ({totalViolations}) &rarr;
-          </Button>
-        }
-      >
-        {criticalAndHigh.length === 0 ? (
-          <div className="py-10 text-center flex flex-col items-center justify-center">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3">
-              <FileCheck className="w-6 h-6" />
-            </div>
-            <h4 className="text-base font-semibold text-slate-200">No Critical or High Violations!</h4>
-            <p className="text-sm text-slate-400 max-w-sm mt-1">
-              Your codebase adheres to all strict safety rules and contains zero detected secrets.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="text-xs uppercase bg-slate-800/50 text-slate-400 border-b border-slate-700/60">
-                <tr>
-                  <th className="py-3 px-4">Rule</th>
-                  <th className="py-3 px-4">Severity</th>
-                  <th className="py-3 px-4">Location</th>
-                  <th className="py-3 px-4">Message</th>
-                  <th className="py-3 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800">
-                {criticalAndHigh.slice(0, 5).map((v, i) => (
-                  <tr key={i} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3 px-4 font-mono text-xs text-indigo-400">{v.rule_id}</td>
-                    <td className="py-3 px-4">
-                      <Badge severity={v.severity}>{v.severity}</Badge>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-xs text-slate-400 truncate max-w-xs">
-                      {v.file_path}:{v.line_number || '-'}
-                    </td>
-                    <td className="py-3 px-4 text-slate-200">{v.message}</td>
-                    <td className="py-3 px-4 text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={<Eye className="w-3.5 h-3.5" />}
-                        onClick={() => setSelectedViolation(v)}
-                      >
-                        Inspect
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      {/* Two-Column Telemetry: Live Audit Feed & Priority Remediations */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Real-time Antigravity Hook Audit Feed */}
+        <AuditFeed />
 
-      {/* Snippet Review Modal */}
+        {/* Priority Remediations Card */}
+        <Card
+          title="Priority Remediations"
+          subtitle="Urgent architectural and security issues requiring developer review"
+          action={
+            <button
+              onClick={() => onNavigateTab('violations')}
+              className="text-xs text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1"
+            >
+              <span>All Findings</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          }
+        >
+          {criticalAndHigh.length === 0 ? (
+            <div className="py-12 flex flex-col items-center justify-center text-center">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-3">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-bold text-slate-900">Zero Critical or High Vulnerabilities</p>
+              <p className="text-xs text-slate-500 mt-1 max-w-xs font-medium">
+                No secrets or severe security risks detected in monitored source files.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+              {criticalAndHigh.slice(0, 5).map((v, i) => (
+                <div
+                  key={i}
+                  className="flex items-start justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white transition-all text-xs shadow-2xs"
+                >
+                  <div className="space-y-1 pr-3">
+                    <div className="flex items-center gap-2">
+                      <Badge severity={v.severity}>{v.severity}</Badge>
+                      <span className="font-mono text-slate-500 text-[11px] font-semibold">{v.rule_id}</span>
+                    </div>
+                    <p className="text-slate-900 font-bold">{v.message}</p>
+                    <p className="font-mono text-[11px] text-slate-500 truncate max-w-xs">
+                      {v.file_path} {v.line_number ? `:${v.line_number}` : ''}
+                    </p>
+                  </div>
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<Eye className="w-3.5 h-3.5" />}
+                    onClick={() => setSelectedViolation(v)}
+                    className="shrink-0"
+                  >
+                    Inspect
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* Code Snippet Modal */}
       {selectedViolation && (
         <Modal
           isOpen={!!selectedViolation}
           onClose={() => setSelectedViolation(null)}
-          title={
-            <div className="flex items-center gap-2">
-              <Badge severity={selectedViolation.severity}>{selectedViolation.severity}</Badge>
-              <span className="font-mono text-sm text-indigo-300">[{selectedViolation.rule_id}]</span>
-              <span>Violation Detail</span>
-            </div>
-          }
+          title={`Violation: ${selectedViolation.rule_id}`}
         >
-          <div className="space-y-4 text-sm text-slate-300">
-            <div>
-              <label className="text-xs font-semibold text-slate-400 uppercase">Description</label>
-              <p className="text-white text-base font-medium mt-0.5">{selectedViolation.message}</p>
+          <div className="space-y-4 text-xs font-mono">
+            <div className="flex items-center gap-3">
+              <Badge severity={selectedViolation.severity}>{selectedViolation.severity}</Badge>
+              <span className="text-slate-900 font-sans font-bold text-sm">
+                {selectedViolation.message}
+              </span>
             </div>
 
-            <div>
-              <label className="text-xs font-semibold text-slate-400 uppercase">Location</label>
-              <p className="font-mono text-xs text-indigo-300 mt-0.5 bg-slate-900 p-2 rounded-lg border border-slate-800">
-                {selectedViolation.file_path} {selectedViolation.line_number ? `(Line ${selectedViolation.line_number})` : ''}
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+              <p className="text-slate-500 text-[11px]">Location:</p>
+              <p className="text-indigo-600 font-mono text-xs font-semibold">
+                {selectedViolation.file_path}
+                {selectedViolation.line_number ? ` (Line ${selectedViolation.line_number})` : ''}
               </p>
             </div>
 
             {selectedViolation.snippet && (
-              <div>
-                <label className="text-xs font-semibold text-slate-400 uppercase">Code Snippet</label>
-                <pre className="mt-1 p-3 bg-slate-950 rounded-lg text-rose-300 font-mono text-xs border border-rose-900/30 overflow-x-auto">
+              <div className="space-y-1">
+                <p className="text-slate-500 text-[11px]">Offending Code Snippet:</p>
+                <pre className="p-3.5 bg-slate-900 rounded-xl border border-rose-500/30 text-rose-300 text-xs overflow-x-auto whitespace-pre-wrap font-mono">
                   {selectedViolation.snippet}
                 </pre>
               </div>
             )}
 
             {selectedViolation.recommendation && (
-              <div>
-                <label className="text-xs font-semibold text-emerald-400 uppercase">Recommended Fix</label>
-                <p className="text-slate-200 mt-0.5 bg-emerald-950/20 border border-emerald-900/40 p-3 rounded-lg">
+              <div className="p-3.5 bg-indigo-50 rounded-xl border border-indigo-200 space-y-1 font-sans">
+                <p className="text-indigo-800 font-bold text-xs">Remediation Guide:</p>
+                <p className="text-slate-700 text-xs leading-relaxed font-medium">
                   {selectedViolation.recommendation}
                 </p>
               </div>
             )}
-
-            <div className="pt-3 border-t border-slate-800 flex justify-end">
-              <Button variant="secondary" size="sm" onClick={() => setSelectedViolation(null)}>
-                Close
-              </Button>
-            </div>
           </div>
         </Modal>
       )}

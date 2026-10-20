@@ -74,3 +74,17 @@ export interface ApiResponse<T> {
     details?: any;
   };
 }
+
+export interface AuditEntry {
+  timestamp: string;
+  event_type: string;
+  target_file: string;
+  decision: 'allow' | 'deny' | string;
+  violations_count: number;
+  violations: Violation[];
+}
+
+export interface SimulateGateResult {
+  decision: 'allow' | 'deny';
+  reason?: string;
+}

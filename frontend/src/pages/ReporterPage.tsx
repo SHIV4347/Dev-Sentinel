@@ -57,12 +57,12 @@ export const ReporterPage: React.FC<ReporterPageProps> = ({ report }) => {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Top Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 glass-panel rounded-2xl border border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 glass-panel rounded-2xl border border-slate-200/90 shadow-2xs">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             Compliance & Audit Reporter
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 mt-1 font-medium">
             Export authoritative compliance documentation for PR reviews, automated CI gates, and engineering audits.
           </p>
         </div>
@@ -71,7 +71,7 @@ export const ReporterPage: React.FC<ReporterPageProps> = ({ report }) => {
           <Button
             variant="secondary"
             size="sm"
-            icon={copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+            icon={copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
             onClick={handleCopyMarkdown}
           >
             {copied ? 'Copied MD' : 'Copy Markdown'}
@@ -97,39 +97,39 @@ export const ReporterPage: React.FC<ReporterPageProps> = ({ report }) => {
         </div>
       </div>
 
-      {/* Audit Overview Card */}
+      {/* Audit Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="glass-panel p-5 rounded-xl border border-slate-800">
-          <span className="text-xs font-semibold text-slate-400 uppercase">Health Score</span>
-          <div className="text-3xl font-extrabold text-white mt-2 flex items-baseline gap-2">
+        <div className="glass-panel p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">Health Score</span>
+          <div className="text-3xl font-extrabold text-slate-900 font-mono mt-2 flex items-baseline gap-2">
             <span>{score?.score ?? 100}</span>
-            <span className="text-sm font-normal text-slate-400">/ 100</span>
+            <span className="text-sm font-normal text-slate-400 font-sans">/ 100</span>
           </div>
-          <p className="text-xs text-indigo-400 mt-1 font-semibold">Grade: {score?.grade ?? 'A+'}</p>
+          <p className="text-xs text-indigo-700 mt-1 font-bold">Grade: {score?.grade ?? 'A+'}</p>
         </div>
 
-        <div className="glass-panel p-5 rounded-xl border border-slate-800">
-          <span className="text-xs font-semibold text-slate-400 uppercase">Total Findings</span>
-          <div className="text-3xl font-extrabold text-white mt-2">
+        <div className="glass-panel p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">Total Findings</span>
+          <div className="text-3xl font-extrabold text-slate-900 font-mono mt-2">
             {report?.total_violations ?? 0}
           </div>
-          <p className="text-xs text-slate-400 mt-1">Across entire codebase</p>
+          <p className="text-xs text-slate-500 mt-1 font-medium">Across entire codebase</p>
         </div>
 
-        <div className="glass-panel p-5 rounded-xl border border-slate-800">
-          <span className="text-xs font-semibold text-slate-400 uppercase">Security Secrets</span>
-          <div className="text-3xl font-extrabold text-rose-400 mt-2">
+        <div className="glass-panel p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">Security Secrets</span>
+          <div className="text-3xl font-extrabold text-rose-600 font-mono mt-2">
             {report?.security_violations_count ?? 0}
           </div>
-          <p className="text-xs text-slate-400 mt-1">Bandit & regex pattern flags</p>
+          <p className="text-xs text-slate-500 mt-1 font-medium">Bandit & regex pattern flags</p>
         </div>
 
-        <div className="glass-panel p-5 rounded-xl border border-slate-800">
-          <span className="text-xs font-semibold text-slate-400 uppercase">Standards Compliance</span>
-          <div className="text-3xl font-extrabold text-amber-400 mt-2">
+        <div className="glass-panel p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">Standards Compliance</span>
+          <div className="text-3xl font-extrabold text-amber-600 font-mono mt-2">
             {report?.standards_violations_count ?? 0}
           </div>
-          <p className="text-xs text-slate-400 mt-1">AST policy evaluation issues</p>
+          <p className="text-xs text-slate-500 mt-1 font-medium">AST policy evaluation issues</p>
         </div>
       </div>
 
@@ -140,13 +140,13 @@ export const ReporterPage: React.FC<ReporterPageProps> = ({ report }) => {
       >
         {(!report?.violations || report.violations.length === 0) ? (
           <div className="text-center py-12">
-            <p className="text-emerald-400 font-semibold text-base">🎉 100% Compliant</p>
-            <p className="text-xs text-slate-400 mt-1">No violations detected across the scanned workspace.</p>
+            <p className="text-emerald-700 font-bold text-base">🎉 100% Compliant</p>
+            <p className="text-xs text-slate-500 mt-1 font-medium">No violations detected across the scanned workspace.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="text-xs uppercase bg-slate-800/50 text-slate-400 border-b border-slate-700/60">
+            <table className="w-full text-left text-sm text-slate-700">
+              <thead className="text-xs uppercase bg-slate-50 text-slate-600 border-b border-slate-200 font-bold">
                 <tr>
                   <th className="py-3 px-4">#</th>
                   <th className="py-3 px-4">Rule ID</th>
@@ -156,19 +156,19 @@ export const ReporterPage: React.FC<ReporterPageProps> = ({ report }) => {
                   <th className="py-3 px-4">Recommended Remediation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-slate-100">
                 {report.violations.map((v, idx) => (
-                  <tr key={idx} className="hover:bg-slate-800/30">
-                    <td className="py-3 px-4 text-slate-500 font-mono text-xs">{idx + 1}</td>
-                    <td className="py-3 px-4 font-mono text-xs text-indigo-400">{v.rule_id}</td>
+                  <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3 px-4 text-slate-400 font-mono text-xs">{idx + 1}</td>
+                    <td className="py-3 px-4 font-mono text-xs font-bold text-indigo-600">{v.rule_id}</td>
                     <td className="py-3 px-4">
                       <Badge severity={v.severity}>{v.severity}</Badge>
                     </td>
-                    <td className="py-3 px-4 font-mono text-xs text-slate-400">
+                    <td className="py-3 px-4 font-mono text-xs text-slate-600 font-medium">
                       {v.file_path}:{v.line_number || '-'}
                     </td>
-                    <td className="py-3 px-4 text-slate-200">{v.message}</td>
-                    <td className="py-3 px-4 text-slate-400 text-xs">{v.recommendation || '—'}</td>
+                    <td className="py-3 px-4 text-slate-900 font-medium">{v.message}</td>
+                    <td className="py-3 px-4 text-slate-500 text-xs font-medium">{v.recommendation || '—'}</td>
                   </tr>
                 ))}
               </tbody>

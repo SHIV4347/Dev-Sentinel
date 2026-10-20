@@ -105,7 +105,9 @@ def main() -> None:
             if raw_input.strip():
                 json.loads(raw_input)
         except Exception as exc:
-            logger.debug("Failed to parse stdin payload in standards reminder", extra={"error": str(exc)})
+            logger.debug(
+                "Failed to parse stdin payload in standards reminder", extra={"error": str(exc)}
+            )
 
     result = evaluate_docs_health(workspace_root=args.workspace)
     print(json.dumps(result))

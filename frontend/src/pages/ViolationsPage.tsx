@@ -51,10 +51,10 @@ export const ViolationsPage: React.FC<ViolationsPageProps> = ({
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 glass-panel rounded-2xl border border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 glass-panel rounded-2xl border border-slate-200/90 shadow-2xs">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Violations Explorer</h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Violations Explorer</h1>
+          <p className="text-sm text-slate-500 mt-1 font-medium">
             Filter, inspect, and remediate security and engineering policy findings.
           </p>
         </div>
@@ -76,7 +76,7 @@ export const ViolationsPage: React.FC<ViolationsPageProps> = ({
               placeholder="Search by rule, message, or file path..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-slate-900/80 border border-slate-800 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all shadow-2xs"
             />
           </div>
 
@@ -86,10 +86,10 @@ export const ViolationsPage: React.FC<ViolationsPageProps> = ({
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
+                className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all ${
                   selectedCategory === cat
-                    ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-600/30'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 {cat}
@@ -99,25 +99,25 @@ export const ViolationsPage: React.FC<ViolationsPageProps> = ({
         </div>
 
         {/* Severity Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
-          <span className="text-xs font-medium text-slate-400 mr-1">Severity:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+          <span className="text-xs font-semibold text-slate-500 mr-1">Severity:</span>
           {(['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] as const).map((sev) => {
             const isSelected = selectedSeverity === sev;
             return (
               <button
                 key={sev}
                 onClick={() => setSelectedSeverity(sev)}
-                className={`text-xs font-semibold px-3 py-1 rounded-md border transition-all ${
+                className={`text-xs font-bold px-3 py-1 rounded-lg border transition-all ${
                   isSelected
-                    ? 'bg-slate-700 border-slate-500 text-white ring-1 ring-slate-400'
-                    : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
+                    : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 {sev}
               </button>
             );
           })}
-          <span className="ml-auto text-xs text-slate-500">
+          <span className="ml-auto text-xs text-slate-500 font-medium font-mono">
             Showing {filteredViolations.length} of {violations.length} violations
           </span>
         </div>
@@ -127,13 +127,13 @@ export const ViolationsPage: React.FC<ViolationsPageProps> = ({
       <Card>
         {filteredViolations.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-slate-300 font-medium">No violations matched your search criteria.</p>
-            <p className="text-xs text-slate-500 mt-1">Try clearing filters or search queries.</p>
+            <p className="text-slate-700 font-bold">No violations matched your search criteria.</p>
+            <p className="text-xs text-slate-500 mt-1 font-medium">Try clearing filters or search queries.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="text-xs uppercase bg-slate-800/50 text-slate-400 border-b border-slate-700/60">
+            <table className="w-full text-left text-sm text-slate-700">
+              <thead className="text-xs uppercase bg-slate-50 text-slate-600 border-b border-slate-200 font-bold">
                 <tr>
                   <th className="py-3 px-4">#</th>
                   <th className="py-3 px-4">Rule</th>
@@ -144,19 +144,19 @@ export const ViolationsPage: React.FC<ViolationsPageProps> = ({
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-slate-100">
                 {filteredViolations.map((v, idx) => (
-                  <tr key={idx} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3 px-4 text-slate-500 text-xs">{idx + 1}</td>
-                    <td className="py-3 px-4 font-mono text-xs text-indigo-400">{v.rule_id}</td>
+                  <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3 px-4 text-slate-400 text-xs font-mono">{idx + 1}</td>
+                    <td className="py-3 px-4 font-mono text-xs font-bold text-indigo-600">{v.rule_id}</td>
                     <td className="py-3 px-4">
                       <Badge severity={v.severity}>{v.severity}</Badge>
                     </td>
-                    <td className="py-3 px-4 font-mono text-xs text-slate-400 max-w-xs truncate">
+                    <td className="py-3 px-4 font-mono text-xs text-slate-600 max-w-xs truncate font-medium">
                       {v.file_path}:{v.line_number || '-'}
                     </td>
-                    <td className="py-3 px-4 text-slate-200">{v.message}</td>
-                    <td className="py-3 px-4 text-slate-400 text-xs max-w-sm truncate">
+                    <td className="py-3 px-4 text-slate-900 font-medium">{v.message}</td>
+                    <td className="py-3 px-4 text-slate-500 text-xs max-w-sm truncate font-medium">
                       {v.recommendation || '—'}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -185,28 +185,28 @@ export const ViolationsPage: React.FC<ViolationsPageProps> = ({
           title={
             <div className="flex items-center gap-2">
               <Badge severity={activeModalViolation.severity}>{activeModalViolation.severity}</Badge>
-              <span className="font-mono text-sm text-indigo-300">[{activeModalViolation.rule_id}]</span>
+              <span className="font-mono text-sm text-indigo-600">[{activeModalViolation.rule_id}]</span>
               <span>Violation Inspector</span>
             </div>
           }
         >
-          <div className="space-y-4 text-sm text-slate-300">
+          <div className="space-y-4 text-sm text-slate-700">
             <div>
-              <label className="text-xs font-semibold text-slate-400 uppercase">Violation Message</label>
-              <p className="text-white text-base font-semibold mt-0.5">{activeModalViolation.message}</p>
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Violation Message</label>
+              <p className="text-slate-900 text-base font-bold mt-0.5">{activeModalViolation.message}</p>
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-400 uppercase">Source File</label>
-              <p className="font-mono text-xs text-indigo-300 mt-0.5 bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Source File</label>
+              <p className="font-mono text-xs text-indigo-700 mt-1 bg-indigo-50/50 p-3 rounded-xl border border-indigo-100 font-semibold">
                 {activeModalViolation.file_path} {activeModalViolation.line_number ? `(Line ${activeModalViolation.line_number})` : ''}
               </p>
             </div>
 
             {activeModalViolation.snippet && (
               <div>
-                <label className="text-xs font-semibold text-slate-400 uppercase">Offending Snippet</label>
-                <pre className="mt-1 p-3 bg-slate-950 rounded-lg text-rose-300 font-mono text-xs border border-rose-900/30 overflow-x-auto">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Offending Snippet</label>
+                <pre className="mt-1 p-3.5 bg-slate-900 rounded-xl text-rose-300 font-mono text-xs border border-rose-900/30 overflow-x-auto">
                   {activeModalViolation.snippet}
                 </pre>
               </div>
@@ -214,14 +214,14 @@ export const ViolationsPage: React.FC<ViolationsPageProps> = ({
 
             {activeModalViolation.recommendation && (
               <div>
-                <label className="text-xs font-semibold text-emerald-400 uppercase">Remediation Guidance</label>
-                <div className="text-slate-200 mt-1 bg-emerald-950/20 border border-emerald-900/40 p-3 rounded-lg text-sm">
+                <label className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Remediation Guidance</label>
+                <div className="text-emerald-900 mt-1 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl text-sm leading-relaxed font-medium">
                   {activeModalViolation.recommendation}
                 </div>
               </div>
             )}
 
-            <div className="pt-4 border-t border-slate-800 flex justify-end">
+            <div className="pt-4 border-t border-slate-100 flex justify-end">
               <Button variant="secondary" size="sm" onClick={() => setActiveModalViolation(null)}>
                 Close
               </Button>

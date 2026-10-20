@@ -19,20 +19,20 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   return (
     <div
-      className={`rounded-xl border transition-all duration-300 ${
+      className={`rounded-2xl transition-all duration-300 ${
         glow ? 'glass-panel-glow' : 'glass-panel'
       } ${className}`}
     >
       {(title || action) && (
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800/80">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/80">
           <div>
             {typeof title === 'string' ? (
-              <h3 className="text-base font-semibold text-slate-100">{title}</h3>
+              <h3 className="text-base font-bold text-slate-900 tracking-tight">{title}</h3>
             ) : (
               title
             )}
             {subtitle && (
-              <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
+              <p className="text-xs text-slate-500 mt-0.5 font-medium">{subtitle}</p>
             )}
           </div>
           {action && <div className="flex items-center gap-2">{action}</div>}

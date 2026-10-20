@@ -1,8 +1,10 @@
 import {
   ApiResponse,
+  AuditEntry,
   ComplianceReport,
   RegistryEntry,
   RegistrySearchResult,
+  SimulateGateResult,
   ViolationsSummary,
   WorkspaceAnalysis,
 } from '../../types/api';
@@ -89,6 +91,17 @@ export const api = {
     return request<WorkspaceAnalysis>('/analyze/workspace', {
       method: 'POST',
       body: JSON.stringify({ workspace_path: workspacePath }),
+    });
+  },
+
+  async getAuditLog(limit: number = 30): Promise<{ entries: AuditEntry[]; total: number }> {
+    return request<{ entries: AuditEntry[]; total: number }>(`/reporter/audit-log?limit=${limit}`);
+  },
+
+  async simulateGate(payload: any): Promise<SimulateGateResult> {
+    return request<SimulateGateResult>('/reporter/simulate-gate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   },
 };

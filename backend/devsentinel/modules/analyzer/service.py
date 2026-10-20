@@ -176,10 +176,83 @@ class SecurityAnalyzer:
         py_files = [p for p in root.rglob("*.py") if not self._is_ignored_path(p, root)]
 
         for py_file in py_files:
-            file_violations = self.scan_file(py_file)
-            all_violations.extend(file_violations)
+            try:
+                code = py_file.read_text(encoding="utf-8", errors="replace")
+                all_violations.extend(
+                    self._scan_secret_patterns(code, str(py_file).replace("\\", "/"))
+                )
+            except Exception as exc:
+                logger.warning(f"Failed to read file {py_file}: {exc}")
 
-        return ScanResult.from_violations(all_violations, files_scanned=len(py_files))
+        bandit_violations = self._run_bandit_workspace(root)
+        all_violations.extend(bandit_violations)
+
+        return ScanResult.from_violations(
+            self._deduplicate_violations(all_violations), files_scanned=len(py_files)
+        )
+
+    def _run_bandit_workspace(self, root: Path) -> list[Violation]:
+        """Run Bandit recursively across workspace directory."""
+        cmd = [
+            self.python_interpreter,
+            "-m",
+            "bandit",
+            "-r",
+            "-f",
+            "json",
+            "--exit-zero",
+            "--exclude",
+            ".venv,venv,node_modules,.git,__pycache__,dist,build,tests",
+            str(root),
+        ]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20)  # nosec B603  # noqa: S603
+        except subprocess.TimeoutExpired:
+            logger.warning("Bandit workspace scan timed out", extra={"root": str(root)})
+            return []
+        except Exception as exc:
+            logger.warning(
+                "Bandit workspace scan failed", extra={"error": str(exc), "root": str(root)}
+            )
+            return []
+
+        stdout = proc.stdout
+        json_start = stdout.find("{")
+        if json_start == -1:
+            return []
+
+        try:
+            report = json.loads(stdout[json_start:])
+        except json.JSONDecodeError:
+            return []
+
+        results = report.get("results", [])
+        violations: list[Violation] = []
+
+        for item in results:
+            raw_severity = item.get("issue_severity", "HIGH").upper()
+            severity = (
+                Severity[raw_severity] if raw_severity in Severity.__members__ else Severity.HIGH
+            )
+            item_file = item.get("filename", "").replace("\\", "/")
+            if any(
+                ign in item_file.split("/") for ign in (".venv", "node_modules", ".git", "tests")
+            ):
+                continue
+
+            violations.append(
+                Violation(
+                    rule_id=item.get("test_id", "BANDIT"),
+                    message=item.get("issue_text", "Security issue detected"),
+                    severity=severity,
+                    file_path=item_file,
+                    line_number=item.get("line_number"),
+                    snippet=item.get("code", "").strip(),
+                    recommendation=f"Review Bandit recommendation for {item.get('test_id')}.",
+                )
+            )
+
+        return violations
 
     def _scan_secret_patterns(self, code: str, file_path: str) -> list[Violation]:
         """Scan code against regex secret patterns line by line."""
@@ -285,7 +358,18 @@ class SecurityAnalyzer:
     @staticmethod
     def _is_ignored_path(path: Path, root: Path) -> bool:
         """Check if path should be excluded from scans."""
-        ignored_names = {".venv", "venv", ".git", "__pycache__", "node_modules", "dist", "build"}
+        ignored_names = {
+            ".venv",
+            "venv",
+            ".git",
+            "__pycache__",
+            "node_modules",
+            "dist",
+            "build",
+            "tests",
+            ".pytest_cache",
+            ".ruff_cache",
+        }
         return any(part in ignored_names for part in path.relative_to(root).parts)
 
     @staticmethod
