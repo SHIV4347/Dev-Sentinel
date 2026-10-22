@@ -9,6 +9,8 @@ import {
   Eye,
   ArrowRight,
   Cpu,
+  Globe,
+  Play,
 } from 'lucide-react';
 import { ComplianceReport, Violation } from '../types/api';
 import { Button } from '../components/shared/Button';
@@ -17,7 +19,6 @@ import { MetricCard } from '../components/shared/MetricCard';
 import { HealthScoreDial } from '../components/shared/HealthScoreDial';
 import { Badge } from '../components/shared/Badge';
 import { Modal } from '../components/shared/Modal';
-import { AntigravitySimulator } from '../features/AntigravitySimulator';
 import { AuditFeed } from '../features/AuditFeed';
 
 export interface DashboardPageProps {
@@ -172,8 +173,71 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
       </div>
 
-      {/* Interactive Centerpiece: Antigravity Simulator Sandbox */}
-      <AntigravitySimulator onActionComplete={onRefresh} />
+      {/* Mission Control Command Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <button
+          onClick={() => onNavigateTab('simulator')}
+          className="p-4 rounded-2xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50/80 to-purple-50/50 hover:bg-indigo-100/50 hover:shadow-md transition-all text-left flex items-center justify-between group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-indigo-600 text-white shadow-xs">
+              <Play className="w-4 h-4 fill-white" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-sm text-slate-900">Simulator Sandbox</span>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.2 rounded-full bg-indigo-100 text-indigo-700">
+                  Interactive Lab
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">Test real-time hook gates & secret leaks</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
+        </button>
+
+        <button
+          onClick={() => onNavigateTab('multi_agent')}
+          className="p-4 rounded-2xl border border-purple-200/90 bg-gradient-to-r from-purple-50/80 to-pink-50/40 hover:bg-purple-100/50 hover:shadow-md transition-all text-left flex items-center justify-between group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-purple-600 text-white shadow-xs">
+              <Globe className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-sm text-slate-900">Multi-Agent Fleet</span>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.2 rounded-full bg-purple-100 text-purple-700">
+                  Milestone 6
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">Claude Code, Cursor & Copilot rules</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-purple-600 group-hover:translate-x-1 transition-all" />
+        </button>
+
+        <button
+          onClick={() => onNavigateTab('registry')}
+          className="p-4 rounded-2xl border border-cyan-200/90 bg-gradient-to-r from-cyan-50/80 to-blue-50/40 hover:bg-cyan-100/50 hover:shadow-md transition-all text-left flex items-center justify-between group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-cyan-600 text-white shadow-xs">
+              <Code2 className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-sm text-slate-900">Component Registry</span>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.2 rounded-full bg-cyan-100 text-cyan-700">
+                  {registryCount} Indexed
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">Search shared AST functions & models</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-cyan-600 group-hover:translate-x-1 transition-all" />
+        </button>
+      </div>
 
       {/* Severity Breakdown Bar */}
       <Card title="Violation Severity Telemetry" subtitle="Multi-tiered risk distribution across repository code">

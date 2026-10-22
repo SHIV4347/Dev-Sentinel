@@ -10,8 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from devsentinel.api.analyzer import router as analyzer_router
+from devsentinel.api.auth import router as auth_router
 from devsentinel.api.docs_manager import router as docs_router
 from devsentinel.api.health import router as health_router
+from devsentinel.api.multi_agent import router as multi_agent_router
 from devsentinel.api.registry import router as registry_router
 from devsentinel.api.reporter import router as reporter_router
 from devsentinel.api.violations import router as violations_router
@@ -76,11 +78,13 @@ def create_app() -> FastAPI:
 
     # Register Routers
     app.include_router(health_router)
+    app.include_router(auth_router)
     app.include_router(analyzer_router)
     app.include_router(registry_router)
     app.include_router(reporter_router)
     app.include_router(violations_router)
     app.include_router(docs_router)
+    app.include_router(multi_agent_router)
 
     return app
 

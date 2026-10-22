@@ -4,6 +4,33 @@ All meaningful changes to this project are recorded here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.6.0] - 2026-10-21
+
+### Milestone 6: Multi-Agent Platform Hub, Standalone CLI & SaaS UX Overhaul
+
+#### Added
+- **Multi-Agent Governance Engine** (`devsentinel.modules.multi_agent`):
+  - `MultiAgentService`: Generates unified, platform-native rule definitions and CI/CD gates across Google Antigravity (`AGENTS.md`), Claude Code (`CLAUDE.md`), Cursor IDE (`.cursorrules` and `.cursor/rules/security.mdc`), GitHub Copilot (`.github/copilot-instructions.md`), and GitHub Actions (`.github/workflows/devsentinel-gate.yml`).
+  - `devsentinel.api.multi_agent`: Added endpoints `GET /multi-agent/platforms`, `POST /multi-agent/generate`, and `POST /multi-agent/provision`.
+- **Standalone DevSentinel CLI** (`devsentinel.cli` & `scripts/devsentinel_cli.py`):
+  - Headless CLI for developers and automated CI/CD pipelines.
+  - Subcommands: `audit` (with `--fail-on-critical`), `scan` (security rules), `init` (fleet provisioning), `docs check` (freshness audit), and `serve` (FastAPI daemon).
+- **Public SaaS Landing Page** (`frontend/src/pages/LandingPage.tsx`):
+  - High-impact SaaS marketing showcase with hero value proposition, animated end-to-end architecture flow, 4 enterprise governance pillars, competitive matrix, and an interactive live hook gate teaser.
+- **Enterprise Authentication & User Identity** (`frontend/src/context/AuthContext.tsx` & `frontend/src/components/shared/AuthModal.tsx`):
+  - User identity state persisted in `localStorage`.
+  - 1-Click Demo Personas (*Lead Architect*, *Chief Security Officer*, *AI Engineer*), plus email Sign In and Registration forms.
+  - Workspace repository switcher in the header.
+- **IDE Extension Sidebar Dock** (`frontend/src/features/ExtensionSidebarView.tsx`):
+  - Ultra-compact view tailored for IDE sidebar panels (300px-450px).
+  - Compact Health Index score ring, live hook intercept status, and 1-click **"Copy for Agent Prompt"** button that surfaces reusable AST utilities directly into developer prompts.
+- **Dedicated Simulator Lab Tab** (`frontend/src/pages/SimulatorLabPage.tsx`):
+  - Separated the heavy code editor sandbox and telemetry audit stream into its own tab, simplifying and decluttering the executive Dashboard.
+- **Multi-Agent Fleet Page** (`frontend/src/pages/MultiAgentPage.tsx`):
+  - UI to preview, customize, and provision governance rules across all supported AI agents with 1 click.
+
+---
+
 ## [0.5.1] - 2026-10-20
 
 ### Enterprise Light Theme & Antigravity Interactive Intelligence

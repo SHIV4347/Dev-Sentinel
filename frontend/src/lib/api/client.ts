@@ -104,4 +104,26 @@ export const api = {
       body: JSON.stringify(payload),
     });
   },
+
+  async listMultiAgentPlatforms(): Promise<any[]> {
+    return request<any[]>('/multi-agent/platforms');
+  },
+
+  async generateRulesPreview(payload: any): Promise<any[]> {
+    return request<any[]>('/multi-agent/generate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async provisionFleetRules(payload: any): Promise<any> {
+    return request<any>('/multi-agent/provision', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async auditDocs(workspacePath: string = '.'): Promise<any> {
+    return request<any>(`/docs/audit?workspace_path=${encodeURIComponent(workspacePath)}`);
+  },
 };

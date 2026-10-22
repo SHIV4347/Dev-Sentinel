@@ -69,6 +69,28 @@ This registry maps each module to its responsibilities, location, public interfa
 | **Used by** | API layer (`GET /docs/audit`, `POST /docs/init`), PreInvocation hooks |
 | **Do not add** | UI rendering logic; AST indexing |
 
+### `devsentinel.modules.multi_agent`
+
+| Property | Value |
+|---|---|
+| **Location** | `backend/devsentinel/modules/multi_agent/` |
+| **Status** | Implemented: 2026-10-21 |
+| **Responsibility** | Universal multi-agent governance generator across Antigravity, Claude Code, Cursor, Copilot, and GitHub Actions CI |
+| **Key outputs** | `AgentRuleFile`, `FleetProvisionResult`, `PlatformMetadata` |
+| **Contains** | `models.py`, `service.py` (`MultiAgentService`) |
+| **Depends on** | `devsentinel.core` |
+| **Used by** | API layer (`GET /multi-agent/platforms`, `POST /multi-agent/generate`, `POST /multi-agent/provision`), CLI |
+
+### `devsentinel.cli`
+
+| Property | Value |
+|---|---|
+| **Location** | `backend/devsentinel/cli/` & `scripts/devsentinel_cli.py` |
+| **Status** | Implemented: 2026-10-21 |
+| **Responsibility** | Unified command-line interface for local developers and headless CI/CD pipeline gating |
+| **Subcommands** | `audit`, `scan`, `init`, `docs check`, `serve` |
+| **Depends on** | `devsentinel.core`, `devsentinel.modules.*` |
+
 ### `devsentinel.modules.reporter`
 
 | Property | Value |

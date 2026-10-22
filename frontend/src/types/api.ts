@@ -88,3 +88,47 @@ export interface SimulateGateResult {
   decision: 'allow' | 'deny';
   reason?: string;
 }
+
+export type UserRole = 'Lead Architect' | 'Security Officer' | 'AI Engineer' | 'Guest Developer';
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  workspace: string;
+  avatarUrl?: string;
+  isDemo?: boolean;
+}
+
+export interface PlatformMetadata {
+  id: string;
+  name: string;
+  description: string;
+  rules_file: string;
+  hook_support: string;
+  badge: string;
+}
+
+export interface AgentRuleFile {
+  path: string;
+  content: string;
+  description: string;
+  platform: string;
+}
+
+export interface FleetProvisionRequest {
+  target_path: string;
+  project_name: string;
+  platforms: string[];
+  include_ci?: boolean;
+}
+
+export interface FleetProvisionResult {
+  target_path: string;
+  created_files: string[];
+  platforms_configured: string[];
+  success: boolean;
+  message: string;
+}
+
