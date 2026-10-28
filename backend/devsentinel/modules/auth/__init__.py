@@ -14,8 +14,8 @@ from devsentinel.modules.auth.service import AuthenticationError, AuthService
 
 __all__ = [
     "AuthService",
-    "AuthenticationError",
     "AuthTokenResponse",
+    "AuthenticationError",
     "DemoLoginRequest",
     "UserLoginRequest",
     "UserProfile",

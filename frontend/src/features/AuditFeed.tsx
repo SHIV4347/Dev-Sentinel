@@ -10,7 +10,7 @@ import {
   FileCode,
 } from 'lucide-react';
 import { api } from '../lib/api/client';
-import { AuditEntry } from '../types/api';
+import { AuditEntry, Violation } from '../types/api';
 
 export const AuditFeed: React.FC = () => {
   const [entries, setEntries] = useState<AuditEntry[]>([]);
@@ -153,7 +153,7 @@ export const AuditFeed: React.FC = () => {
                     <p className="text-[11px] text-slate-600 font-sans font-semibold">
                       Intercepted Violation Details:
                     </p>
-                    {entry.violations.map((v, vIdx) => (
+                    {entry.violations.map((v: Violation, vIdx: number) => (
                       <div
                         key={vIdx}
                         className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1.5 text-[11px]"

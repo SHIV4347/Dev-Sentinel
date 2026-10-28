@@ -11,10 +11,11 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from devsentinel.core.config import get_settings
@@ -22,7 +23,6 @@ from devsentinel.core.exceptions import DevSentinelError
 from devsentinel.core.logging import get_logger
 from devsentinel.modules.auth.models import (
     AuthTokenResponse,
-    DemoLoginRequest,
     UserProfile,
     UserRegisterRequest,
     UserRole,
@@ -31,7 +31,7 @@ from devsentinel.modules.auth.models import (
 logger = get_logger(__name__)
 
 # Server secret for HMAC token signing (persisted in DB settings or derived)
-TOKEN_SECRET_KEY = "devsentinel-governance-secret-key-2026-token"
+TOKEN_SECRET_KEY = os.environ.get("DEVSENTINEL_TOKEN_SECRET", "devsentinel-governance-sign-key")
 
 
 class AuthenticationError(DevSentinelError):
@@ -110,7 +110,7 @@ class AuthService:
                         "password123",
                     ),
                 ]
-                now_str = datetime.now(timezone.utc).isoformat()
+                now_str = datetime.now(UTC).isoformat()
                 for uid, email, name, role, ws, pwd in demo_users:
                     salt = secrets.token_hex(16)
                     pwd_hash = self._hash_password(pwd, salt)
@@ -200,7 +200,7 @@ class AuthService:
             user_id = f"usr_{secrets.token_hex(8)}"
             salt = secrets.token_hex(16)
             pwd_hash = self._hash_password(req.password, salt)
-            now_str = datetime.now(timezone.utc).isoformat()
+            now_str = datetime.now(UTC).isoformat()
 
             cursor.execute(
                 """

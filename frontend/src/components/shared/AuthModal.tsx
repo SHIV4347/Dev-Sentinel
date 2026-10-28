@@ -3,15 +3,19 @@ import {
   X,
   Shield,
   KeyRound,
-  UserCheck,
   Sparkles,
   ArrowRight,
   Lock,
   Mail,
   User,
   Building,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  Loader2,
+  CheckCircle2,
 } from 'lucide-react';
-import { useAuth, DEMO_USERS } from '../../context/AuthContext';
+import { useAuth, DEMO_PERSONAS } from '../../context/AuthContext';
 import { UserRole } from '../../types/api';
 
 interface AuthModalProps {
@@ -25,247 +29,341 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onClose,
   initialTab = 'demo',
 }) => {
-  const { login, loginWithDemo } = useAuth();
+  const { login, register, loginWithDemo, loadingAuth, authError, clearError } = useAuth();
   const [activeTab, setActiveTab] = useState<'demo' | 'signin' | 'register'>(initialTab);
 
   // Form states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<UserRole>('Lead Architect');
   const [workspaceName, setWorkspaceName] = useState('dev-sentinel');
+  const [localSuccess, setLocalSuccess] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleSelectDemo = (demoId: string) => {
-    loginWithDemo(demoId);
-    onClose();
+  const handleTabSwitch = (tab: 'demo' | 'signin' | 'register') => {
+    setActiveTab(tab);
+    clearError();
+    setLocalSuccess(null);
   };
 
-  const handleSignIn = (e: React.FormEvent) => {
-    e.preventDefault();
-    login({
-      id: `usr_${Date.now()}`,
-      name: email.split('@')[0] || 'Developer',
-      email: email || 'dev@enterprise.io',
-      role: 'Lead Architect',
-      workspace: 'dev-sentinel',
-    });
-    onClose();
+  const handleSelectDemo = async (demoId: string) => {
+    clearError();
+    const ok = await loginWithDemo(demoId);
+    if (ok) {
+      setLocalSuccess('Demo session initialized successfully.');
+      setTimeout(() => {
+        setLocalSuccess(null);
+        onClose();
+      }, 500);
+    }
   };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    login({
-      id: `usr_${Date.now()}`,
-      name: fullName || 'New Engineer',
-      email: email || 'engineer@enterprise.io',
+    clearError();
+    const ok = await login(email, password);
+    if (ok) {
+      setLocalSuccess('Signed in successfully.');
+      setTimeout(() => {
+        setLocalSuccess(null);
+        onClose();
+      }, 500);
+    }
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearError();
+    const ok = await register({
+      email,
+      password,
+      name: fullName || email.split('@')[0],
       role,
       workspace: workspaceName || 'dev-sentinel',
     });
-    onClose();
+    if (ok) {
+      setLocalSuccess('Account created and logged in.');
+      setTimeout(() => {
+        setLocalSuccess(null);
+        onClose();
+      }, 500);
+    }
+  };
+
+  const quickFillCredentials = (demoEmail: string) => {
+    setEmail(demoEmail);
+    setPassword('password123');
+    setActiveTab('signin');
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+      <div className="relative w-full max-w-lg bg-slate-900 rounded-3xl shadow-2xl border border-slate-800 overflow-hidden text-slate-100 transition-all">
         {/* Header decoration */}
-        <div className="bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 px-6 py-6 text-white relative">
+        <div className="bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-900/60 px-6 py-5 border-b border-slate-800 relative">
           <button
             onClick={onClose}
-            className="absolute top-5 right-5 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+            className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20">
-              <Shield className="w-6 h-6 text-white" />
+            <div className="p-2 rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
+              <Shield className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold tracking-tight">Access DevSentinel Platform</h2>
-              <p className="text-xs text-indigo-100 mt-0.5 font-medium">
-                AI Engineering Governance & Deterministic Security Guardrails
+              <h2 className="text-base font-bold tracking-tight text-white">DevSentinel Platform Access</h2>
+              <p className="text-xs text-slate-400">
+                Deterministic AI Agent Guardrails & Policy Enforcement
               </p>
             </div>
           </div>
         </div>
 
         {/* Tab switcher */}
-        <div className="flex border-b border-slate-200 bg-slate-50/70 p-1.5 gap-1.5">
+        <div className="flex border-b border-slate-800 bg-slate-950/60 p-1.5 gap-1.5">
           <button
-            onClick={() => setActiveTab('demo')}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            onClick={() => handleTabSwitch('demo')}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'demo'
-                ? 'bg-white text-indigo-700 shadow-sm border border-slate-200'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-            Instant Personas
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Instant Personas</span>
           </button>
           <button
-            onClick={() => setActiveTab('signin')}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            onClick={() => handleTabSwitch('signin')}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'signin'
-                ? 'bg-white text-indigo-700 shadow-sm border border-slate-200'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <KeyRound className="w-3.5 h-3.5 text-slate-500" />
-            Sign In
+            <KeyRound className="w-3.5 h-3.5" />
+            <span>Sign In</span>
           </button>
           <button
-            onClick={() => setActiveTab('register')}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            onClick={() => handleTabSwitch('register')}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'register'
-                ? 'bg-white text-indigo-700 shadow-sm border border-slate-200'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <UserCheck className="w-3.5 h-3.5 text-emerald-500" />
-            Register
+            <Building className="w-3.5 h-3.5" />
+            <span>Register</span>
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6">
-          {activeTab === 'demo' && (
-            <div className="space-y-4">
-              <div className="text-xs text-slate-500 font-medium leading-relaxed">
-                Experience DevSentinel with industry persona profiles configured with verified governance permissions and active workspace roles:
-              </div>
-
-              <div className="space-y-3">
-                {DEMO_USERS.map((u) => (
-                  <button
-                    key={u.id}
-                    onClick={() => handleSelectDemo(u.id)}
-                    className="w-full text-left p-3.5 rounded-2xl border border-slate-200/90 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 hover:shadow-md transition-all flex items-center justify-between group"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 text-white font-bold flex items-center justify-center text-sm shadow-xs">
-                        {u.name.charAt(0)}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-slate-900">{u.name}</span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                            {u.role}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-400 font-mono mt-0.5">{u.email}</p>
-                      </div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
-                  </button>
-                ))}
-              </div>
-
-              <p className="text-[11px] text-center text-slate-400 font-medium pt-2">
-                All mock telemetry, policy audits, and live agent simulators are fully active.
-              </p>
+        {/* Body content */}
+        <div className="p-6 space-y-4">
+          {/* Server Error / Success Banners */}
+          {authError && (
+            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+              <span>{authError}</span>
             </div>
           )}
 
+          {localSuccess && (
+            <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+              <span>{localSuccess}</span>
+            </div>
+          )}
+
+          {/* TAB 1: DEMO PERSONAS */}
+          {activeTab === 'demo' && (
+            <div className="space-y-3">
+              <p className="text-xs text-slate-400">
+                Choose a pre-provisioned enterprise role with live SQLite database credentials:
+              </p>
+
+              {DEMO_PERSONAS.map((demo) => (
+                <button
+                  key={demo.id}
+                  disabled={loadingAuth}
+                  onClick={() => handleSelectDemo(demo.id)}
+                  className="w-full p-3.5 rounded-2xl bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-indigo-500/50 text-left transition-all flex items-center justify-between group disabled:opacity-60"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 font-bold flex items-center justify-center text-xs shadow-inner">
+                      {demo.name.charAt(0)}
+                    </div>
+                    <div>
+                      <div className="font-bold text-xs text-white group-hover:text-indigo-300 transition-colors flex items-center gap-2">
+                        <span>{demo.name}</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 font-mono">
+                          {demo.badge}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">{demo.description}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs text-indigo-400 font-semibold group-hover:translate-x-1 transition-transform shrink-0 ml-2">
+                    {loadingAuth ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <>
+                        <span>Select</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </div>
+                </button>
+              ))}
+
+              <div className="pt-2 text-center">
+                <span className="text-[11px] text-slate-500 font-mono">
+                  Default password for manual testing: <code className="text-indigo-400">password123</code>
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: SIGN IN */}
           {activeTab === 'signin' && (
-            <form onSubmit={handleSignIn} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Work Email
-                </label>
+            <form onSubmit={handleSignIn} className="space-y-3.5">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-300">Email Address</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <Mail className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="architect@company.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50/50"
+                    placeholder="alex.vance@devsentinel.local"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Password
-                </label>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-slate-300">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => quickFillCredentials('alex.vance@devsentinel.local')}
+                    className="text-[10px] text-indigo-400 hover:text-indigo-300 transition-colors"
+                  >
+                    Auto-fill Alex Vance (Lead Architect)
+                  </button>
+                </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <Lock className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50/50"
+                    className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                  >
+                    {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
                 </div>
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" defaultChecked className="rounded text-indigo-600 focus:ring-indigo-500" />
-                  Remember this device
-                </label>
-                <a href="#reset" className="text-indigo-600 hover:underline font-medium">Forgot token?</a>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md shadow-indigo-600/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                disabled={loadingAuth}
+                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition-all flex items-center justify-center gap-1.5"
               >
-                Sign In to Mission Control
-                <ArrowRight className="w-4 h-4" />
+                {loadingAuth ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Verifying Credentials...</span>
+                  </>
+                ) : (
+                  <>
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Authenticate & Enter Workspace</span>
+                  </>
+                )}
               </button>
+
+              <div className="pt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => quickFillCredentials('elena.rostova@devsentinel.local')}
+                  className="flex-1 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 text-[11px] text-slate-300 font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Shield className="w-3 h-3 text-red-400" />
+                  <span>Fill Elena (Security)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => quickFillCredentials('devon.miles@devsentinel.local')}
+                  className="flex-1 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 text-[11px] text-slate-300 font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Sparkles className="w-3 h-3 text-cyan-400" />
+                  <span>Fill Devon (AI Eng)</span>
+                </button>
+              </div>
             </form>
           )}
 
+          {/* TAB 3: REGISTER */}
           {activeTab === 'register' && (
-            <form onSubmit={handleRegister} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Full Name
-                </label>
+            <form onSubmit={handleRegister} className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-300">Full Name</label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <User className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Sarah Connor"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50/50"
+                    placeholder="Jordan Wells"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Work Email
-                </label>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-300">Corporate Email</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <Mail className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="sarah@corp.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50/50"
+                    placeholder="jordan.wells@enterprise.com"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Role
-                  </label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-300">Workspace / Repo</label>
+                  <input
+                    type="text"
+                    value={workspaceName}
+                    onChange={(e) => setWorkspaceName(e.target.value)}
+                    placeholder="dev-sentinel"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-300">Engineering Role</label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as UserRole)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50/50"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500"
                   >
                     <option value="Lead Architect">Lead Architect</option>
                     <option value="Security Officer">Security Officer</option>
@@ -273,30 +371,39 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <option value="Guest Developer">Guest Developer</option>
                   </select>
                 </div>
+              </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Workspace
-                  </label>
-                  <div className="relative">
-                    <Building className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      value={workspaceName}
-                      onChange={(e) => setWorkspaceName(e.target.value)}
-                      placeholder="dev-sentinel"
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50/50"
-                    />
-                  </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-300">Password</label>
+                <div className="relative">
+                  <Lock className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Create secure passkey (min 4 chars)"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  />
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm shadow-md shadow-indigo-600/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+                disabled={loadingAuth}
+                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition-all flex items-center justify-center gap-1.5"
               >
-                Create Account & Launch
-                <ArrowRight className="w-4 h-4" />
+                {loadingAuth ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Provisioning User Profile...</span>
+                  </>
+                ) : (
+                  <>
+                    <Building className="w-3.5 h-3.5" />
+                    <span>Create Account & Join Fleet</span>
+                  </>
+                )}
               </button>
             </form>
           )}

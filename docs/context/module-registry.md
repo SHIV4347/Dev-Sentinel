@@ -132,7 +132,7 @@ This registry maps each module to its responsibilities, location, public interfa
 |---|---|
 | **Status** | Implemented: 2026-10-19 |
 | **Responsibility** | Feature views combining shared UI with domain behavior |
-| **Known pages** | DashboardPage, ViolationsPage, RegistryPage, AnalyzerPage, ReporterPage |
+| **Known pages** | LandingPage, AuthPage, DashboardPage, ViolationsPage, SimulatorLabPage, RegistryPage, MultiAgentPage, ReporterPage |
 
 ### `frontend/src/lib/api`
 
@@ -141,6 +141,19 @@ This registry maps each module to its responsibilities, location, public interfa
 | **Status** | Implemented: 2026-10-19 |
 | **Responsibility** | HTTP communication with the backend API |
 | **Key files** | `client.ts` (shared API client) |
+
+---
+
+## Editor Extensions
+
+### `vscode-extension`
+
+| Property | Value |
+|---|---|
+| **Status** | Implemented: 2026-10-22 |
+| **Location** | `vscode-extension/` |
+| **Responsibility** | Native VS Code extension packaging DevSentinel sidebar dock, status bar item, save listeners, and commands |
+| **Key files** | `src/extension.ts`, `src/DevSentinelViewProvider.ts`, `package.json` |
 
 ---
 

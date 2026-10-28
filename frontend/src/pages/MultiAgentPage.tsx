@@ -1,25 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Globe,
   FileCode,
   Copy,
   Check,
-  CheckCircle2,
   Cpu,
   FolderPlus,
   RefreshCw,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../lib/api/client';
 import { AgentRuleFile, PlatformMetadata } from '../types/api';
+import { PlatformCard } from '../components/ui/PlatformCard';
+import { CodeBlock } from '../components/ui/CodeBlock';
+import { useToast } from '../components/ui/Toast';
 
 export const MultiAgentPage: React.FC = () => {
+  const { error, success, warning, info } = useToast();
   const [platforms, setPlatforms] = useState<PlatformMetadata[]>([]);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([
     'antigravity',
     'claude_code',
     'cursor',
     'copilot',
-    'github_actions',
   ]);
   const [projectName, setProjectName] = useState<string>('DevSentinel Fleet');
   const [targetPath, setTargetPath] = useState<string>('.');
@@ -28,26 +31,20 @@ export const MultiAgentPage: React.FC = () => {
   const [provisioning, setProvisioning] = useState<boolean>(false);
   const [previewFiles, setPreviewFiles] = useState<AgentRuleFile[]>([]);
   const [activePreviewIndex, setActivePreviewIndex] = useState<number>(0);
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  const [provisionMessage, setProvisionMessage] = useState<string | null>(null);
+  const [copiedFile, setCopiedFile] = useState(false);
 
-  useEffect(() => {
-    loadPlatforms();
-    generatePreview();
-  }, []);
-
-  const loadPlatforms = async () => {
+  const loadPlatforms = useCallback(async () => {
     try {
       const data = await api.listMultiAgentPlatforms();
       setPlatforms(data);
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('Failed to load platforms', err);
+      error('Failed to load platform registry');
     }
-  };
+  }, [error]);
 
-  const generatePreview = async () => {
+  const generatePreview = useCallback(async () => {
     setLoading(true);
-    setProvisionMessage(null);
     try {
       const files = await api.generateRulesPreview({
         target_path: targetPath,
@@ -59,26 +56,33 @@ export const MultiAgentPage: React.FC = () => {
       if (files.length > 0 && activePreviewIndex >= files.length) {
         setActivePreviewIndex(0);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to generate preview', err);
+      error('Failed to generate rules preview');
     } finally {
       setLoading(false);
     }
-  };
+  }, [targetPath, projectName, selectedPlatforms, activePreviewIndex, error]);
+
+  useEffect(() => {
+    loadPlatforms();
+    generatePreview();
+  }, [loadPlatforms, generatePreview]);
 
   const handleTogglePlatform = (id: string) => {
     if (selectedPlatforms.includes(id)) {
       if (selectedPlatforms.length > 1) {
         setSelectedPlatforms(selectedPlatforms.filter((p) => p !== id));
+      } else {
+        warning('Selection Protected', 'At least one platform must remain selected');
       }
     } else {
       setSelectedPlatforms([...selectedPlatforms, id]);
     }
   };
 
-  const handleProvision = async () => {
+  const handleProvisionAll = async () => {
     setProvisioning(true);
-    setProvisionMessage(null);
     try {
       const res = await api.provisionFleetRules({
         target_path: targetPath,
@@ -86,40 +90,73 @@ export const MultiAgentPage: React.FC = () => {
         platforms: selectedPlatforms,
         include_ci: true,
       });
-      setProvisionMessage(res.message || 'Governance rules provisioned successfully!');
-    } catch (err: any) {
-      setProvisionMessage(`Provisioning failed: ${err.message}`);
+      success('Fleet Provisioned', res.message || 'Governance rules provisioned successfully to workspace!');
+      generatePreview();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Provisioning failed';
+      error('Provisioning Failed', msg);
     } finally {
       setProvisioning(false);
     }
   };
 
-  const handleCopyContent = (content: string, index: number) => {
-    navigator.clipboard.writeText(content);
-    setCopiedIndex(index);
-    setTimeout(() => setCopiedIndex(null), 2000);
+  const handleProvisionSingle = async (platformId: string) => {
+    setProvisioning(true);
+    try {
+      const res = await api.provisionFleetRules({
+        target_path: targetPath,
+        project_name: projectName,
+        platforms: [platformId],
+        include_ci: false,
+      });
+      success('Platform Provisioned', res.message || `Provisioned rules for ${platformId}`);
+      generatePreview();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Provisioning failed';
+      error('Provisioning Failed', msg);
+    } finally {
+      setProvisioning(false);
+    }
   };
 
+  const handleCopyFileContent = () => {
+    const activeFile = previewFiles[activePreviewIndex];
+    if (activeFile) {
+      navigator.clipboard.writeText(activeFile.content);
+      setCopiedFile(true);
+      info('File Copied', `Copied ${activeFile.path} content to clipboard`);
+      setTimeout(() => setCopiedFile(false), 2000);
+    }
+  };
+
+  const activeFile = previewFiles[activePreviewIndex];
+
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-6">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-purple-600">
-              <Globe className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+    <div className="space-y-6 animate-fade-in max-w-7xl mx-auto">
+      {/* 1. Header Bar */}
+      <div
+        className="p-5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <Globe className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
                 Multi-Agent Platform & Fleet Hub
-                <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
-                  Milestone 6
-                </span>
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5 font-medium">
-                Generate and provision unified engineering standards across all AI coding agent ecosystems.
-              </p>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-indigo-500/30 bg-indigo-500/10 text-indigo-400 font-bold uppercase">
+                Fleet Governance
+              </span>
             </div>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              One authoritative rule source fanning out to Google Antigravity, Claude Code, Cursor, and GitHub Copilot.
+            </p>
           </div>
         </div>
 
@@ -127,104 +164,119 @@ export const MultiAgentPage: React.FC = () => {
           <button
             onClick={generatePreview}
             disabled={loading}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-xs active:scale-[0.98] transition-all flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] font-mono text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Rules
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-400' : ''}`} />
+            Regenerate Preview
           </button>
+
           <button
-            onClick={handleProvision}
+            onClick={handleProvisionAll}
             disabled={provisioning}
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/20 active:scale-[0.98] transition-all flex items-center gap-2"
+            className="px-4 py-2 rounded-lg bg-[var(--brand-primary)] hover:bg-[var(--brand-hover)] text-white font-mono text-xs font-bold tracking-wide transition-all shadow-sm active:scale-[0.98] disabled:opacity-50 flex items-center gap-2 cursor-pointer"
           >
             <FolderPlus className="w-3.5 h-3.5" />
-            {provisioning ? 'Provisioning...' : 'Provision to Workspace'}
+            {provisioning ? 'Provisioning...' : 'Provision Fleet Rules'}
           </button>
         </div>
       </div>
 
-      {/* Provision status message */}
-      {provisionMessage && (
-        <div className="p-4 rounded-2xl bg-indigo-50/90 border border-indigo-200 text-indigo-900 text-xs font-medium flex items-center gap-2.5 shadow-xs">
-          <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
-          <span>{provisionMessage}</span>
+      {/* 2. Platform Cards Grid (4 Platforms) */}
+      <div className="space-y-2">
+        <div className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1.5 px-0.5">
+          <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+          <span>Supported Autonomous Agent Ecosystems:</span>
         </div>
-      )}
 
-      {/* Configuration Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Configuration form */}
-        <div className="space-y-6">
-          <div className="glass-panel rounded-2xl border border-slate-200/90 p-5 space-y-4">
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-indigo-600" />
-              Target Ecosystem Configuration
-            </h3>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Project Display Name
-                </label>
-                <input
-                  type="text"
-                  value={projectName}
-                  onChange={(e) => setProjectName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {platforms.map((p) => {
+            const isSelected = selectedPlatforms.includes(p.id);
+            return (
+              <div key={p.id} className="relative">
+                <PlatformCard
+                  platform={p}
+                  isConfigured={isSelected}
+                  onPreview={() => {
+                    if (!isSelected) handleTogglePlatform(p.id);
+                    const idx = previewFiles.findIndex((f) => f.path.includes(p.rules_file));
+                    if (idx >= 0) setActivePreviewIndex(idx);
+                  }}
+                  onProvision={() => handleProvisionSingle(p.id)}
+                  provisioning={provisioning}
                 />
               </div>
+            );
+          })}
+        </div>
+      </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Target Workspace Path
-                </label>
-                <input
-                  type="text"
-                  value={targetPath}
-                  onChange={(e) => setTargetPath(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
-                />
-              </div>
+      {/* 3. Workbench Split View: Target Config on Left, Rule Preview on Right */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left Column: Fleet Target Settings (4 Cols) */}
+        <div
+          className="lg:col-span-4 rounded-xl border p-4 space-y-4"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          <div className="flex items-center gap-2 pb-3 border-b border-[var(--border-subtle)] font-mono text-xs font-bold text-[var(--text-primary)]">
+            <Cpu className="w-4 h-4 text-indigo-400" />
+            <span>Target Workspace Configuration</span>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <label className="block text-[11px] font-mono font-medium text-[var(--text-muted)] uppercase mb-1">
+                Project Name
+              </label>
+              <input
+                type="text"
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                className="w-full px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] font-mono focus:outline-none focus:border-[var(--brand-primary)]"
+              />
             </div>
 
-            <div className="pt-2">
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Select Agent Platforms to Govern:
+            <div>
+              <label className="block text-[11px] font-mono font-medium text-[var(--text-muted)] uppercase mb-1">
+                Workspace Directory Path
               </label>
+              <input
+                type="text"
+                value={targetPath}
+                onChange={(e) => setTargetPath(e.target.value)}
+                className="w-full px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] font-mono focus:outline-none focus:border-[var(--brand-primary)]"
+              />
+            </div>
 
-              <div className="space-y-2">
+            <div>
+              <label className="block text-[11px] font-mono font-medium text-[var(--text-muted)] uppercase mb-1.5">
+                Toggle Fleet Targets:
+              </label>
+              <div className="space-y-1.5">
                 {platforms.map((p) => {
                   const isChecked = selectedPlatforms.includes(p.id);
                   return (
-                    <div
+                    <button
                       key={p.id}
                       onClick={() => handleTogglePlatform(p.id)}
-                      className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
+                      className={`w-full p-2.5 rounded-lg border text-left font-mono text-xs transition-colors cursor-pointer flex items-center justify-between ${
                         isChecked
-                          ? 'bg-indigo-50/60 border-indigo-300 text-slate-900 shadow-2xs'
-                          : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300'
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-subtle)] text-[var(--text-primary)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-white'
                       }`}
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs">{p.name}</span>
-                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600">
-                            {p.rules_file}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">{p.hook_support}</p>
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="font-bold text-[var(--text-primary)]">{p.name}</span>
+                        <span className="text-[10px] text-[var(--text-muted)] truncate">({p.rules_file})</span>
                       </div>
-
-                      <div
-                        className={`w-4 h-4 rounded-md flex items-center justify-center border transition-all ${
-                          isChecked
-                            ? 'bg-indigo-600 border-indigo-600 text-white'
-                            : 'border-slate-300 bg-white'
-                        }`}
-                      >
+                      <div className={`w-4 h-4 rounded flex items-center justify-center border text-[10px] ${
+                        isChecked ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white' : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
+                      }`}>
                         {isChecked && <Check className="w-3 h-3" />}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -232,73 +284,71 @@ export const MultiAgentPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Rules Preview Inspector */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="glass-panel rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm flex flex-col h-full min-h-[500px]">
-            {/* Tab strip of preview files */}
-            <div className="bg-slate-900 p-2 border-b border-slate-800 flex items-center justify-between overflow-x-auto gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto">
-                {previewFiles.map((f, idx) => (
-                  <button
-                    key={f.path}
-                    onClick={() => setActivePreviewIndex(idx)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${
-                      activePreviewIndex === idx
-                        ? 'bg-indigo-600 text-white shadow-xs font-bold'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-                    }`}
-                  >
-                    <FileCode className="w-3.5 h-3.5" />
-                    {f.path}
-                  </button>
-                ))}
-              </div>
-
-              {previewFiles[activePreviewIndex] && (
+        {/* Right Column: Generated Rules Preview (8 Cols) */}
+        <div
+          className="lg:col-span-8 rounded-xl border flex flex-col overflow-hidden"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          {/* File Tab Strip */}
+          <div className="p-2 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] flex items-center justify-between gap-2 overflow-x-auto">
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              {previewFiles.map((file, idx) => (
                 <button
-                  onClick={() =>
-                    handleCopyContent(
-                      previewFiles[activePreviewIndex].content,
-                      activePreviewIndex
-                    )
-                  }
-                  className="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1 transition-all"
+                  key={file.path}
+                  onClick={() => setActivePreviewIndex(idx)}
+                  className={`px-3 py-1 rounded-md text-xs font-mono font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                    activePreviewIndex === idx
+                      ? 'bg-[var(--brand-primary)] text-white font-bold'
+                      : 'text-[var(--text-muted)] hover:text-white hover:bg-[var(--bg-surface)]'
+                  }`}
                 >
-                  {copiedIndex === activePreviewIndex ? (
-                    <>
-                      <Check className="w-3 h-3 text-emerald-400" />
-                      <span className="text-emerald-400">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3 h-3" />
-                      <span>Copy</span>
-                    </>
-                  )}
+                  <FileCode className="w-3.5 h-3.5" />
+                  <span>{file.path}</span>
                 </button>
-              )}
+              ))}
             </div>
 
-            {/* Code Content Viewport */}
-            <div className="p-4 flex-1 bg-slate-950 font-mono text-xs text-slate-200 overflow-auto max-h-[560px] leading-relaxed">
-              {previewFiles[activePreviewIndex] ? (
-                <pre>{previewFiles[activePreviewIndex].content}</pre>
-              ) : (
-                <div className="flex items-center justify-center h-48 text-slate-500">
-                  Select platforms and click "Refresh Rules" to preview generated files.
+            {activeFile && (
+              <button
+                onClick={handleCopyFileContent}
+                className="px-2.5 py-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-xs font-mono text-[var(--text-secondary)] hover:text-white transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                {copiedFile ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedFile ? 'Copied' : 'Copy File'}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Active File Content Viewer */}
+          <div className="flex-1 p-4 overflow-y-auto min-h-[420px] max-h-[580px] bg-[var(--bg-canvas)]">
+            {loading ? (
+              <div className="h-full flex items-center justify-center font-mono text-xs text-[var(--text-muted)]">
+                Rendering platform rules templates...
+              </div>
+            ) : activeFile ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pb-2 border-b border-[var(--border-subtle)]">
+                  <span>File: <code className="text-indigo-400 font-bold">{activeFile.path}</code></span>
+                  <span>{activeFile.content.split('\n').length} lines</span>
                 </div>
-              )}
-            </div>
-
-            {/* Description footer */}
-            {previewFiles[activePreviewIndex] && (
-              <div className="p-3 bg-slate-900 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
-                <span>{previewFiles[activePreviewIndex].description}</span>
-                <span className="text-indigo-400 font-bold uppercase text-[10px]">
-                  Target: {previewFiles[activePreviewIndex].platform}
-                </span>
+                <CodeBlock
+                  code={activeFile.content}
+                  language={activeFile.path.endsWith('.json') ? 'json' : 'markdown'}
+                />
+              </div>
+            ) : (
+              <div className="h-full flex items-center justify-center font-mono text-xs text-[var(--text-muted)]">
+                Select a platform above to preview generated governance rules.
               </div>
             )}
+          </div>
+
+          <div className="p-3 border-t border-[var(--border-subtle)] flex items-center justify-between font-mono text-[10px] text-[var(--text-muted)] bg-[var(--bg-surface)]">
+            <span>Deterministic rule fanout</span>
+            <span>Single source of truth</span>
           </div>
         </div>
       </div>

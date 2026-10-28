@@ -26,8 +26,8 @@ export const AnalyzerPage: React.FC = () => {
     runAnalysis('.');
   }, []);
 
-  const languages = analysis?.languages ? Object.entries(analysis.languages) : [];
-  const totalLangFiles = languages.reduce((acc, [, count]) => acc + count, 0);
+  const languages: [string, number][] = analysis?.languages ? Object.entries(analysis.languages) : [];
+  const totalLangFiles = languages.reduce((acc: number, [, count]) => acc + Number(count), 0);
 
   const getLangColor = (lang: string) => {
     const map: Record<string, string> = {
@@ -138,7 +138,7 @@ export const AnalyzerPage: React.FC = () => {
               <p className="text-xs text-slate-500 font-medium">None detected from manifests.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {analysis.frameworks.map((fw) => (
+                {analysis.frameworks.map((fw: string) => (
                   <span
                     key={fw}
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold shadow-2xs"
@@ -156,7 +156,7 @@ export const AnalyzerPage: React.FC = () => {
               <p className="text-xs text-slate-500 font-medium">No package manifests found.</p>
             ) : (
               <div className="space-y-2">
-                {analysis.manifests.map((m) => (
+                {analysis.manifests.map((m: string) => (
                   <div
                     key={m}
                     className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-800 shadow-2xs"

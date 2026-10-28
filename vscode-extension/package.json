@@ -1,0 +1,107 @@
+{
+  "name": "devsentinel-vscode",
+  "displayName": "DevSentinel — AI Agent Governance & Guardrails",
+  "description": "Deterministic security gate, AST reusable code registry, living documentation guardrails, and multi-agent fleet governance for VS Code.",
+  "version": "0.6.0",
+  "publisher": "devsentinel",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Security",
+    "Testing"
+  ],
+  "keywords": [
+    "ai agents",
+    "security gate",
+    "ast",
+    "guardrails",
+    "antigravity",
+    "claude",
+    "cursor",
+    "copilot"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "devsentinel-sidebar",
+          "title": "DevSentinel Guardrails",
+          "icon": "resources/shield-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "devsentinel-sidebar": [
+        {
+          "type": "webview",
+          "id": "devsentinel.sidebarView",
+          "name": "DevSentinel AI Guardrails"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "devsentinel.scanWorkspace",
+        "title": "DevSentinel: Run Workspace Security & Standards Scan",
+        "category": "DevSentinel"
+      },
+      {
+        "command": "devsentinel.openDashboard",
+        "title": "DevSentinel: Open Mission Control Dashboard",
+        "category": "DevSentinel"
+      },
+      {
+        "command": "devsentinel.copyReusablePrompt",
+        "title": "DevSentinel: Search Reusable Code Components",
+        "category": "DevSentinel"
+      },
+      {
+        "command": "devsentinel.initFleet",
+        "title": "DevSentinel: Bootstrap Multi-Agent Governance Rules",
+        "category": "DevSentinel"
+      },
+      {
+        "command": "devsentinel.checkDocs",
+        "title": "DevSentinel: Check Living Documentation Freshness",
+        "category": "DevSentinel"
+      }
+    ],
+    "configuration": {
+      "title": "DevSentinel",
+      "properties": {
+        "devsentinel.apiUrl": {
+          "type": "string",
+          "default": "http://localhost:8000",
+          "description": "DevSentinel API Server Base URL"
+        },
+        "devsentinel.autoScanOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically trigger AST security scan on document save"
+        },
+        "devsentinel.statusBarEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show DevSentinel Health Score in VS Code status bar"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3"
+  }
+}

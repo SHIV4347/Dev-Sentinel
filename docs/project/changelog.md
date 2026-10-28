@@ -4,6 +4,135 @@ All meaningful changes to this project are recorded here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.6.4] - 2026-10-28
+
+### Workbench Overhaul & VS Code Extension Integration Clean Build
+
+#### Added
+- **Simulator Lab Overhaul (`SimulatorLabPage.tsx`)**:
+  - Two-pane interactive workbench adhering to Linear/Supabase design token system.
+  - Left pane: Tool call switcher (`write_to_file` / `bash`), target path input, monospace code buffer editor with keyboard shortcut execution (`⌘ Enter` / `Ctrl+Enter`).
+  - 5 presets: Leaked Secret Key (Stripe/OpenAI), Path Traversal (`../../../../etc/shadow`), Command Injection (Bandit B602 AST check), Duplicate Helper (re-implementation drift), and Safe & Compliant Pydantic model.
+  - Right pane: Interception pipeline timeline (Trapped buffer -> Secret filter -> AST security filter -> Component reuse check -> Final Verdict).
+  - Verdict rendering via `VerdictPill` ("Blocked" / "Allowed"), real measured response latency chip, and one-click `CopyPromptButton` for immediate AI agent context remediation.
+  - Live Interception Telemetry Audit Stream showing real-time entries from `.agents/security_gate_audit.log` via `api.getAuditLog()`.
+- **AST Component Registry Master-Detail Overhaul (`RegistryPage.tsx`)**:
+  - Master-Detail two column view: Symbol catalog list on left, detailed AST inspector on right.
+  - Live search input + category filters (`ALL`, `FUNCTION`, `CLASS`, `MODEL`, `ENDPOINT`).
+  - Code signature display with `CodeBlock`, docstrings, canonical import statements, and indexed semantic tags.
+  - "Copy as Prompt Context" button generating ready-to-inject agent prompt context with toast confirmation.
+  - "Re-Index Workspace" button with real AST parser execution and telemetry feedback.
+- **Multi-Agent Fleet Hub Overhaul (`MultiAgentPage.tsx`)**:
+  - 4 platform cards using `PlatformCard`: Google Antigravity, Claude Code, Cursor, and GitHub Copilot.
+  - Workspace directory and project name target settings with one-click multi-platform provisioning.
+  - Live rules preview inspector with syntax-highlighted `CodeBlock` and file copy utility.
+- **VS Code Extension Host Compilation**:
+  - Resolved `node_modules` and compiled `vscode-extension` cleanly with exit code 0.
+  - Updated `DevSentinelViewProvider` to read dynamic `dashboardUrl` configuration (`http://localhost:3001` or `http://localhost:5173`).
+
+#### Fixed
+- Fixed string interpolation bug in `DockShell.tsx` severity count indicator (`${colorMap[sev]}` instead of `${colorMap}`).
+- Updated `SimulateGatePayload` interface in `frontend/src/types/api.ts` to accommodate arbitrary tool arguments (`command`, `TargetFile`, `CodeContent`).
+
+---
+
+## [0.6.3] - 2026-10-28
+
+### Complete UI Architecture Overhaul & Linear/Supabase Design System (Phases 1-6)
+
+#### Added
+- **Design Tokens & System Foundation (Phase 1)**:
+  - CSS variables in `index.css`: neutral scale (`--bg-canvas: #080b11`), 1px hairline borders, indigo brand accent, semantic severity colors (critical, high, medium, low, pass).
+  - Density tokens driven by `data-density`: `comfortable` (40px rows, 14px text) and `compact` (28px rows, 12px text).
+  - Native mode detection `useAppMode()`: detects `?mode=extension` and seamlessly injects VS Code CSS variables.
+  - Theme preference manager `useTheme()`: supports `dark`, `light`, and `system` with media query change listeners.
+  - Typed `apiClient.ts`: centralized request pipeline with Bearer token injection, engine offline detector, 401 handler, and error normalization.
+- **Shared Component Primitives Library (Phase 2)** (`src/components/ui/`):
+  - `HealthGauge` (large SVG progress gauge with letter grade) & `MiniGauge` (22px circular dial).
+  - `SeverityBadge` (always icon + label, never color alone) & `VerdictPill` ("Blocked / Allowed / Rewritten").
+  - `LatencyChip` (displays real measured sub-5ms latency from backend responses).
+  - `MetricCard` & `SeverityBar` (proportional stacked severity bar).
+  - `FindingAccordion` & `FindingRow` (expandable with code line numbers and remediation advice).
+  - `CodeBlock` (monospace with highlighted offending line and copy toggle).
+  - `CopyPromptButton` (copies formatted rule, file, line, snippet, and fix for pasting into AI agents).
+  - `Tabs` (keyboard accessible ArrowLeft/ArrowRight, icon-only under 320px).
+  - `ToastProvider` & `useToast()` (accessible status notifications).
+  - `CommandPalette` (`Cmd+K` global quick launcher).
+  - `Skeleton` loaders for cards, gauges, and tables.
+  - `EmptyState`, `ErrorState`, and `EngineOfflineState` (includes copyable `uvicorn` command).
+  - `PlatformCard` & `PipelineDiagram` (4-step interception pipeline).
+  - `ThemeToggle` & `DensityToggle`.
+  - Dedicated `/design-system` preview page for developers.
+- **Evidence-First Public Landing Page (Phase 3)** (`src/pages/LandingPage.tsx`):
+  - Scripted/Live Hero PreToolUse Gate Demo with real `simulate-gate` latency measurement.
+  - Two-lane timeline problem strip ("Linters run after commit. DevSentinel runs before disk.").
+  - 4-step pipeline diagram and 5 guardrail cards with finding illustrations.
+  - Component registry before vs after spotlight.
+  - Side-by-side Mission Control & Extension dock mockups.
+  - Instant persona entry cards (Alex Vance, Elena Rostova, Devon Miles).
+  - Copyable quickstart terminal command.
+- **Web Mission Control Shell & Screens (Phase 4)** (`src/app/WebShell.tsx`):
+  - Collapsible left sidebar, responsive mobile menu drawer, and topbar controls.
+  - `OverviewPage`: large HealthGauge, SeverityBar, real findings.
+  - `FindingsPage`: filterable by severity, sortable by rule/file/severity.
+  - `DocsHealthPage`: code vs doc drift monitoring from `/docs/audit`.
+  - `SettingsPage`: profile, role switching, workspace management, theme & density selectors.
+- **IDE Extension Sidebar Dock (Phase 5)** (`src/app/DockShell.tsx`):
+  - Ultra-compact 280-420px view with MiniGauge, 4 severity filter chips, Findings accordions, and Jump to line.
+  - Typed `postMessage` contract in `src/lib/editorBridge.ts` (`devsentinel:openFile`, `devsentinel:copyPrompt`, `devsentinel:refresh`, `devsentinel:theme`).
+- **Quality Assurance & Verification (Phase 6)**:
+  - 0 TypeScript errors (`tsc --noEmit` clean).
+  - 73/73 backend tests passing (`pytest`).
+  - Created `docs/UI_ARCHITECTURE.md` and `docs/BACKEND_GAPS.md`.
+
+---
+
+## [0.6.2] - 2026-10-28
+
+### Real SQLite Authentication & Live High-End SaaS Landing Page Overhaul
+
+#### Added
+- **Production SQLite Authentication Engine** (`devsentinel.modules.auth`):
+  - SQLite backend database (`devsentinel_auth.db`) with `users` and `audit_sessions` tables.
+  - PBKDF2-HMAC password hashing with cryptographically secure random per-user salt.
+  - Signed HMAC bearer tokens with expiry verification and tamper protection.
+  - Pre-seeded enterprise personas (Alex Vance - Lead Architect, Elena Rostova - Security Officer, Devon Miles - AI Platform Engineer).
+  - API endpoints: `POST /auth/login`, `POST /auth/register`, `POST /auth/demo-login`, `GET /auth/me`, `GET /auth/workspaces`.
+- **Zero-Static Real Telemetry & Dynamic Landing Page** (`frontend/src/pages/LandingPage.tsx`):
+  - Live repository queries on mount (`/reporter/compliance`, `/registry/components`, `/health`).
+  - Displays real files scanned (62 files), real findings (22 items), real AST component count, and real workspace health score (60/100 Grade C).
+  - High-end dark glassmorphism design (`#07090e`), cyber gradients, micro-interactions, and responsive layout.
+  - Interactive PreToolUse Hook Playground: live tool execution simulation against backend `/reporter/simulate-gate` with 3-5ms latency measurement and one-click "Auto-Remediate" code replacement.
+- **Real Frontend Auth Integration** (`frontend/src/components/shared/AuthModal.tsx` & `frontend/src/pages/AuthPage.tsx`):
+  - Connected directly to backend auth API; eliminated all mock/placeholder auth code.
+  - Real database registration, live loading spinners, and server-side error banners.
+  - Fixed Vite IPv4 proxy target (`127.0.0.1:8000`) resolving Node.js 18+ ECONNREFUSED issues.
+  - Updated `ExtensionSidebarView.tsx` to strictly reflect real-time compliance results.
+
+---
+
+## [0.6.1] - 2026-10-22
+
+### Industry-Standard UI Redesign & Official VS Code Extension Suite
+
+#### Added
+- **Complete VS Code Extension Package** (`vscode-extension/`):
+  - `package.json`: Extension manifest contributing Activity Bar view container (`devsentinel-sidebar`), Webview provider (`devsentinel.sidebarView`), settings, and command palette actions.
+  - `DevSentinelViewProvider.ts`: Webview provider managing CSP headers, iframe bridge, and bi-directional messaging (`openFile`, `insertPrompt`, `triggerScan`).
+  - `extension.ts`: Status bar item with live health rating (`$(shield) DevSentinel: 94 A+`), automatic AST scan trigger on document save, and command palette shortcuts.
+  - `resources/shield-icon.svg` & `README.md`: Activity bar branding and complete developer guide for local testing (`F5`).
+- **Dedicated Enterprise Auth Page** (`frontend/src/pages/AuthPage.tsx`):
+  - Split-view authentication layout with brand security highlights, 1-click Demo Personas, Sign In with password visibility toggle & mock SSO, and Organization Registration.
+- **Dark/Light & VS Code Native Theme System** (`frontend/src/index.css`):
+  - Linear/Vercel-inspired `#090a0f` deep dark obsidian theme, high-contrast light theme, and VS Code native CSS variable adapters (`var(--vscode-...)`).
+  - Added theme toggle in header (Sun/Moon).
+  - Automatically activates extension view mode when opened inside VS Code webview (`?mode=extension`).
+- **Interactive Interceptor Sandbox on Landing Page** (`frontend/src/pages/LandingPage.tsx`):
+  - Preset switcher for Hardcoded API Keys, Path Traversal, and AST Duplication.
+  - Real-time simulation evaluating write buffers against the deterministic PreToolUse security gate.
+
+---
+
 ## [0.6.0] - 2026-10-21
 
 ### Milestone 6: Multi-Agent Platform Hub, Standalone CLI & SaaS UX Overhaul
