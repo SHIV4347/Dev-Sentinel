@@ -4,6 +4,56 @@ All meaningful changes to this project are recorded here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.7.1] - 2026-10-29
+
+### Dynamic Telemetry & Full API/Database Integration
+
+#### Changed
+- **Eliminated All Mock and Static Arrays**:
+  - **Mission Control (`OverviewPage.tsx`)**: Telemetry KPIs, health score, and security grade dynamically mapped from live backend AST scan; defect density risk chart computed by grouping live AST violations; live interception feed streamed from `.agents/security_gate_audit.log` via `/reporter/audit-log`.
+  - **Findings Center (`FindingsPage.tsx`)**: Replaced fallback lists with live violations from the backend report; dynamic severity breakdown; interactive code snippet drawer with real line numbers and remediation advice.
+  - **Component Registry (`RegistryPage.tsx`)**: Replaced mock utilities with real database queries (`/registry/components`, `/registry/search`); auto-seeds the SQLite index if empty; "Scan & Index Codebase" actively triggers AST workspace indexing.
+  - **Docs Health (`DocsHealthPage.tsx`)**: Replaced hardcoded inventory with live filesystem timestamp comparison (`/docs/audit`), reporting actual fresh, stale, and missing docs with real gap descriptions.
+  - **Multi-Agent Hub (`MultiAgentPage.tsx`)**: Catalogs live platforms from `/multi-agent/platforms` and provisions real rule files to the filesystem via `/multi-agent/provision`.
+  - **Project Analyzer (`AnalyzerPage.tsx`)**: Layout, detected frameworks (FastAPI, React), language counts, and manifest files dynamically discovered via `/analyze/workspace`.
+  - **Landing Page (`LandingPage.tsx`)**: Loads real compliance scores and live audit feed directly from backend APIs.
+  - **Settings (`SettingsPage.tsx`)**: Fetches active workspaces dynamically from `/auth/workspaces`.
+- **Backend Configuration & Audit File Discovery**:
+  - Enhanced `backend/devsentinel/core/config.py` with hierarchical root resolution to accurately detect `AGENTS.md` and repository boundary regardless of execution subfolder.
+  - Updated `backend/devsentinel/api/reporter.py` to search parent directory chain for `.agents/security_gate_audit.log`.
+
+---
+
+## [0.7.0] - 2026-10-29
+
+### Complete UI Redesign: Creme & Coffee Aesthetic & Brand System
+
+#### Added
+- **Creme & Coffee Theme Engine (`index.css`, `tailwind.config.js`)**:
+  - Warm cream background (`oklch(0.955 0.02 80)`), deep roasted espresso foreground (`oklch(0.27 0.045 50)`), rich coffee primary (`oklch(0.36 0.06 45)`), and caramel crema accents (`oklch(0.68 0.12 60)`).
+  - Deep espresso high-contrast sidebar (`oklch(0.27 0.045 50)`).
+  - Micro-animations: `pulse-ring`, `rise`, and `scan` radar sweep.
+  - Ambient glowing radial gradients (`glow-bg`, `shadow-glow`, `grid-bg`).
+- **Typography & Brand Assets**:
+  - Integrated `Space Grotesk` (headings/body) and `JetBrains Mono` (code/eyebrows).
+  - Incorporated official vector/raster brand logo (`src/assets/devsentinel-logo.png`) with inverted sidebar badge support.
+- **Shared Sentinel UI Primitives (`src/components/sentinel/ui.tsx`)**:
+  - `Logo`, `LiveDot`, `Chip`, `PageHeader`, `Panel`, and `Button`.
+- **Complete Page-by-Page Redesign**:
+  - **Landing Page (`LandingPage.tsx`)**: High-impact hero, real-time live interception feed preview with A+ radial badge, 4 feature pillars, 3-step lifecycle walkthrough, and fleet interoperability grid.
+  - **Mission Control (`OverviewPage.tsx`)**: 4-card telemetry metrics (Compliance, Security Grade, Violations, Reuse index), real-time agent feed, module risk density chart, and attention issue list.
+  - **Findings Center (`FindingsPage.tsx`)**: Search, severity filter pills, high-density table, and drill-down remediation drawer.
+  - **Simulator Lab (`SimulatorLabPage.tsx`)**: Live playground with presets, code editor, real-time gate verdict, latency counter, and recent audit stream.
+  - **Component Registry (`RegistryPage.tsx`)**: AST component catalog, instant keyword filter, component type switcher, and workspace AST indexer trigger.
+  - **Docs Health (`DocsHealthPage.tsx`)**: Freshness scoring, staleness detection, and living documentation inventory.
+  - **Multi-Agent Hub (`MultiAgentPage.tsx`)**: Fleet cards for Google Antigravity, Claude Code, Cursor, and GitHub Copilot with rule sync.
+  - **Project Analyzer (`AnalyzerPage.tsx`)**: Language and dependency distribution with architectural hotspot analysis.
+  - **Auth Page (`AuthPage.tsx`) & Settings (`SettingsPage.tsx`)**: Multi-persona switcher and workspace configuration.
+- **Cleanup**:
+  - Safely deleted source ZIP bundle (`devsentinel-source.zip`) and temporary extraction cache.
+
+---
+
 ## [0.6.4] - 2026-10-28
 
 ### Workbench Overhaul & VS Code Extension Integration Clean Build

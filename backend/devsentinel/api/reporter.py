@@ -79,8 +79,13 @@ def get_security_audit_log(
     settings = get_settings()
     root = settings.workspace_root
     log_file = root / ".agents" / "security_gate_audit.log"
-    if not log_file.exists() and (root.parent / ".agents" / "security_gate_audit.log").exists():
-        log_file = root.parent / ".agents" / "security_gate_audit.log"
+    curr = root
+    while not log_file.exists() and curr != curr.parent:
+        candidate = curr / ".agents" / "security_gate_audit.log"
+        if candidate.exists():
+            log_file = candidate
+            break
+        curr = curr.parent
 
     entries: list[dict[str, Any]] = []
     if log_file.exists():

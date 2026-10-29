@@ -148,6 +148,7 @@ export interface AuditEntry {
   decision: 'allow' | 'deny' | string;
   violations_count: number;
   violations: Violation[];
+  tool?: string;
 }
 
 export type UserRole = 'Lead Architect' | 'Security Officer' | 'AI Engineer' | 'Guest Developer';

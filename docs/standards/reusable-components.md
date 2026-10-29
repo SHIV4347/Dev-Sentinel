@@ -305,3 +305,21 @@ When you implement a planned entry:
 | **Module** | `devsentinel.integrations.antigravity.hooks.standards_reminder` |
 | **Key functions** | `process_pre_invocation(payload, workspace_root)`, CLI execution entrypoint |
 | **When to use** | Auto-informing coding agents during invocation when project documentation requires updates |
+
+---
+
+## Frontend â€” Sentinel Design System Primitives (Creme & Coffee Theme)
+
+### `frontend/src/components/sentinel/ui.tsx`
+| Property | Value |
+|---|---|
+| **Purpose** | Brand UI primitives for the Creme & Coffee theme (Space Grotesk + JetBrains Mono) |
+| **Components** | `Logo`, `LiveDot`, `Chip`, `PageHeader`, `Panel`, `Button` |
+| **When to use** | Building or updating any page within the DevSentinel dashboard, landing page, or shells |
+
+### `frontend/src/lib/sentinelData.ts`
+| Property | Value |
+|---|---|
+| **Purpose** | Centralized type definitions (`Tone`, `ModuleKey`), telemetry feeds, and module metadata |
+| **Key exports** | `feed`, `issues`, `modules`, `toneChip`, `toneDot`, `toneText` |
+| **When to use** | Providing fallback telemetry and uniform module metadata across pages |

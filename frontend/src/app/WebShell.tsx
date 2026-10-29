@@ -1,26 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Shield,
   LayoutDashboard,
   AlertTriangle,
-  FlaskConical,
-  Code2,
-  FileCheck,
-  Globe,
+  TerminalSquare,
+  Box,
+  FileText,
+  Bot,
+  Activity,
   Settings,
   Search,
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Building,
+  Bell,
   Menu,
   X,
+  Palette,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
-import { DensityToggle } from '../components/ui/DensityToggle';
 import { CommandPalette, CommandAction } from '../components/ui/CommandPalette';
 import { useToast } from '../components/ui/Toast';
+import { Logo } from '../components/sentinel/ui';
+import { cn } from '../lib/utils';
 
 export type WorkspaceTab =
   | 'overview'
@@ -29,6 +30,7 @@ export type WorkspaceTab =
   | 'registry'
   | 'docs'
   | 'fleet'
+  | 'analyzer'
   | 'settings'
   | 'design-system';
 
@@ -36,6 +38,8 @@ interface WebShellProps {
   activeTab: WorkspaceTab;
   onNavigateTab: (tab: WorkspaceTab) => void;
   onBackToLanding: () => void;
+  findingsCount?: number;
+  staleDocsCount?: number;
   children: React.ReactNode;
 }
 
@@ -43,6 +47,8 @@ export const WebShell: React.FC<WebShellProps> = ({
   activeTab,
   onNavigateTab,
   onBackToLanding,
+  findingsCount,
+  staleDocsCount,
   children,
 }) => {
   const { user, activeWorkspace, logout } = useAuth();
@@ -65,19 +71,21 @@ export const WebShell: React.FC<WebShellProps> = ({
   }, []);
 
   const navItems = [
-    { id: 'overview' as WorkspaceTab, label: 'Overview', icon: LayoutDashboard },
-    { id: 'findings' as WorkspaceTab, label: 'Findings', icon: AlertTriangle },
-    { id: 'simulator' as WorkspaceTab, label: 'Sandbox Lab', icon: FlaskConical },
-    { id: 'registry' as WorkspaceTab, label: 'AST Registry', icon: Code2 },
-    { id: 'docs' as WorkspaceTab, label: 'Docs Health', icon: FileCheck },
-    { id: 'fleet' as WorkspaceTab, label: 'Agent Fleet', icon: Globe },
+    { id: 'overview' as WorkspaceTab, label: 'Mission control', icon: LayoutDashboard },
+    { id: 'findings' as WorkspaceTab, label: 'Findings', icon: AlertTriangle, count: findingsCount !== undefined && findingsCount > 0 ? String(findingsCount) : undefined },
+    { id: 'simulator' as WorkspaceTab, label: 'Simulator lab', icon: TerminalSquare },
+    { id: 'registry' as WorkspaceTab, label: 'Registry', icon: Box },
+    { id: 'docs' as WorkspaceTab, label: 'Docs health', icon: FileText, count: staleDocsCount !== undefined && staleDocsCount > 0 ? String(staleDocsCount) : undefined },
+    { id: 'fleet' as WorkspaceTab, label: 'Agent hub', icon: Bot },
+    { id: 'analyzer' as WorkspaceTab, label: 'Analyzer', icon: Activity },
     { id: 'settings' as WorkspaceTab, label: 'Settings', icon: Settings },
+    { id: 'design-system' as WorkspaceTab, label: 'Design System', icon: Palette },
   ];
 
   const commandActions: CommandAction[] = [
     {
       id: 'nav-overview',
-      title: 'Navigate to Overview',
+      title: 'Navigate to Mission Control',
       category: 'Navigation',
       icon: LayoutDashboard,
       shortcut: 'G O',
@@ -93,40 +101,35 @@ export const WebShell: React.FC<WebShellProps> = ({
     },
     {
       id: 'nav-sandbox',
-      title: 'Open Sandbox Lab',
+      title: 'Open Simulator Lab',
       category: 'Navigation',
-      icon: FlaskConical,
+      icon: TerminalSquare,
       shortcut: 'G S',
       onSelect: () => onNavigateTab('simulator'),
     },
     {
       id: 'nav-registry',
-      title: 'Browse AST Registry',
+      title: 'Browse Component Registry',
       category: 'Navigation',
-      icon: Code2,
+      icon: Box,
       shortcut: 'G R',
       onSelect: () => onNavigateTab('registry'),
     },
     {
       id: 'nav-docs',
-      title: 'Check Docs Currency',
+      title: 'Check Docs Health',
       category: 'Navigation',
-      icon: FileCheck,
+      icon: FileText,
+      shortcut: 'G D',
       onSelect: () => onNavigateTab('docs'),
     },
     {
       id: 'nav-fleet',
       title: 'Multi-Agent Fleet Manager',
       category: 'Navigation',
-      icon: Globe,
+      icon: Bot,
+      shortcut: 'G A',
       onSelect: () => onNavigateTab('fleet'),
-    },
-    {
-      id: 'nav-design',
-      title: 'Open Design System (Phase 2)',
-      category: 'Navigation',
-      icon: Shield,
-      onSelect: () => onNavigateTab('design-system'),
     },
     {
       id: 'act-logout',
@@ -142,191 +145,238 @@ export const WebShell: React.FC<WebShellProps> = ({
   ];
 
   return (
-    <div
-      className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-canvas)] text-[var(--text-primary)]"
-      style={{ minHeight: '100vh' }}
-    >
-      {/* 1. LEFT SIDEBAR (Desktop & Tablet) */}
+    <div className="flex min-h-screen bg-background text-foreground">
+      {/* 1. DESKTOP / TABLET SIDEBAR */}
       <aside
-        className={`hidden md:flex flex-col justify-between border-r transition-all duration-200 z-30 shrink-0 ${
-          sidebarCollapsed ? 'w-16' : 'w-60'
-        }`}
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
+        className={cn(
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 transition-all duration-200 lg:flex",
+          sidebarCollapsed ? "w-20" : "w-64"
+        )}
       >
-        {/* Top: Logo & Collapse Button */}
-        <div>
-          <div className="p-3.5 border-b flex items-center justify-between border-[var(--border-subtle)]">
-            <button
-              onClick={onBackToLanding}
-              className="flex items-center gap-2.5 text-left group overflow-hidden"
-              title="Return to Landing Page"
-            >
-              <div
-                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
-                style={{
-                  backgroundColor: 'var(--brand-subtle)',
-                  borderColor: 'rgba(99, 102, 241, 0.3)',
-                  color: 'var(--brand-primary)',
-                }}
-              >
-                <Shield className="w-4 h-4" />
-              </div>
-              {!sidebarCollapsed && (
-                <div className="truncate">
-                  <div className="font-bold text-sm tracking-tight font-mono text-white">DevSentinel</div>
-                  <div className="text-[10px] text-[var(--text-muted)] truncate">AI Governance</div>
-                </div>
-              )}
-            </button>
-
-            <button
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="p-1 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-[var(--bg-card)] transition-colors"
-            >
-              {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            </button>
-          </div>
-
-          {/* Navigation Links */}
-          <nav className="p-2 space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onNavigateTab(item.id)}
-                  title={sidebarCollapsed ? item.label : undefined}
-                  className={`w-full p-2.5 rounded-xl flex items-center gap-3 text-xs font-semibold transition-all ${
-                    isActive
-                      ? 'bg-[var(--brand-primary)] text-white shadow-sm'
-                      : 'text-[var(--text-secondary)] hover:text-white hover:bg-[var(--bg-card)]'
-                  } ${sidebarCollapsed ? 'justify-center' : ''}`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Bottom User Profile in Sidebar */}
-        <div className="p-3 border-t border-[var(--border-subtle)]">
-          <div className={`flex items-center gap-2.5 ${sidebarCollapsed ? 'justify-center' : ''}`}>
-            <div
-              className="w-8 h-8 rounded-xl border flex items-center justify-center font-bold text-xs shrink-0"
-              style={{
-                backgroundColor: 'var(--brand-subtle)',
-                borderColor: 'rgba(99, 102, 241, 0.3)',
-                color: 'var(--brand-primary)',
-              }}
-            >
-              {user?.name?.charAt(0) || 'U'}
-            </div>
-            {!sidebarCollapsed && (
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-bold truncate text-white">{user?.name || 'Engineer'}</div>
-                <div className="text-[10px] text-[var(--text-muted)] truncate font-mono">{user?.role}</div>
-              </div>
-            )}
-          </div>
-        </div>
-      </aside>
-
-      {/* 2. MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Navigation Bar */}
-        <header
-          className="sticky top-0 z-20 border-b backdrop-blur-xl px-4 sm:px-6 py-3 flex items-center justify-between"
-          style={{
-            backgroundColor: 'rgba(14, 19, 31, 0.85)',
-            borderColor: 'var(--border-subtle)',
-          }}
-        >
-          {/* Left: Mobile Menu Button + Workspace Indicator */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-1.5 rounded-lg md:hidden text-[var(--text-muted)] hover:text-white"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-
-            <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[var(--text-secondary)]">
-              <Building className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-              <span className="truncate max-w-[180px] sm:max-w-xs">{activeWorkspace}</span>
-            </div>
-          </div>
-
-          {/* Right: Cmd+K Trigger + Density + Theme + User Menu */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCmdOpen(true)}
-              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-mono text-[var(--text-muted)] bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:text-white hover:bg-[var(--bg-card)] transition-colors cursor-pointer"
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span>Search actions</span>
-              <kbd className="px-1 py-0.2 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10px]">
-                ⌘K
-              </kbd>
-            </button>
-
-            <DensityToggle />
-            <ThemeToggle />
-
-            <button
-              onClick={logout}
-              title="Sign Out"
-              className="p-2 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-card)] text-red-400 hover:text-red-300 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </header>
-
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div
-            className="md:hidden border-b p-3 space-y-1"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-            }}
+        {/* Top Logo & Back to Landing */}
+        <div className="flex items-center justify-between pb-4 border-b border-sidebar-border">
+          <button
+            onClick={onBackToLanding}
+            className="flex items-center gap-2 text-left cursor-pointer transition-opacity hover:opacity-80"
           >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    onNavigateTab(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full p-2.5 rounded-xl flex items-center gap-2.5 text-xs font-semibold ${
-                    isActive ? 'bg-[var(--brand-primary)] text-white' : 'text-[var(--text-secondary)]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
+            <Logo inverted />
+          </button>
+          <button
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            className="rounded p-1 text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors"
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </button>
+        </div>
+
+        {/* Workspace Switcher Tag */}
+        {!sidebarCollapsed && (
+          <div className="eyebrow mt-6 mb-2 px-3 text-sidebar-foreground/50">
+            {activeWorkspace || "devsentinel / core"}
           </div>
         )}
 
-        {/* Main Content Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
+        {/* Navigation items */}
+        <nav className="flex flex-col gap-1 mt-2">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => onNavigateTab(item.id)}
+                className={cn(
+                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer text-left",
+                  active
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
+                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                  sidebarCollapsed && "justify-center px-2"
+                )}
+                title={sidebarCollapsed ? item.label : undefined}
+              >
+                <Icon className={cn("h-4 w-4 shrink-0", active ? "text-sidebar-primary" : "text-sidebar-foreground/60 group-hover:text-sidebar-primary")} />
+                {!sidebarCollapsed && (
+                  <>
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {item.count && (
+                      <span className="rounded bg-destructive/20 px-1.5 py-0.5 font-mono text-[0.65rem] font-bold text-destructive-foreground">
+                        {item.count}
+                      </span>
+                    )}
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Bottom Fleet Status Card */}
+        {!sidebarCollapsed ? (
+          <div className="mt-auto rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3.5 text-sidebar-foreground">
+            <div className="eyebrow text-sidebar-foreground/60">Fleet status</div>
+            <div className="mt-2 flex items-center justify-between text-xs font-mono">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-sidebar-primary animate-pulse" />
+                4 agents synced
+              </span>
+              <span className="text-sidebar-primary font-bold">100%</span>
+            </div>
+            <div className="mt-3 pt-2.5 border-t border-sidebar-border flex items-center justify-between">
+              <span className="text-xs text-sidebar-foreground/70 truncate">{user?.name || "Lead Architect"}</span>
+              <button
+                onClick={() => {
+                  logout();
+                  onBackToLanding();
+                }}
+                className="text-sidebar-foreground/60 hover:text-destructive transition-colors"
+                title="Sign out"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-auto flex flex-col items-center gap-3 pt-4 border-t border-sidebar-border">
+            <span className="h-2 w-2 rounded-full bg-sidebar-primary" title="Fleet Online" />
+            <button
+              onClick={() => {
+                logout();
+                onBackToLanding();
+              }}
+              className="text-sidebar-foreground/60 hover:text-destructive"
+              title="Sign out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </aside>
+
+      {/* 2. MOBILE OVERLAY DRAWER */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <aside
+            className="h-full w-72 border-r border-sidebar-border bg-sidebar p-5 flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-sidebar-border">
+              <Logo inverted />
+              <button
+                aria-label="Close menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-sidebar-foreground/70 hover:text-sidebar-foreground"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <nav className="flex flex-col gap-1.5 mt-6">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      onNavigateTab(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer text-left",
+                      active
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+                        : "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                    )}
+                  >
+                    <Icon className={cn("h-4 w-4", active && "text-sidebar-primary")} />
+                    <span className="flex-1">{item.label}</span>
+                    {item.count && (
+                      <span className="rounded bg-destructive/20 px-1.5 py-0.5 font-mono text-[0.65rem] text-destructive-foreground">
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-auto border-t border-sidebar-border pt-4">
+              <button
+                onClick={() => {
+                  logout();
+                  onBackToLanding();
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* 3. MAIN CONTENT CONTAINER */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Navbar */}
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur md:px-8">
+          <button
+            className="lg:hidden text-foreground p-1 rounded-md hover:bg-accent"
+            aria-label="Open menu"
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
+          {/* Quick Search Palette Trigger */}
+          <button
+            onClick={() => setCmdOpen(true)}
+            className="flex h-9 w-full max-w-md items-center gap-2.5 rounded-lg border border-border bg-surface px-3 text-sm text-muted-foreground transition-colors hover:border-primary/50 text-left cursor-pointer"
+          >
+            <Search className="h-4 w-4 text-muted-foreground" />
+            <span className="truncate">Search rules, files, AST components…</span>
+            <kbd className="ml-auto hidden rounded border border-border/80 bg-card px-1.5 font-mono text-[0.65rem] font-semibold sm:inline">
+              ⌘K
+            </kbd>
+          </button>
+
+          <div className="ml-auto flex items-center gap-3">
+            <button
+              onClick={() => onBackToLanding()}
+              className="text-xs font-medium text-muted-foreground hover:text-foreground hidden sm:block px-2.5 py-1 rounded-md hover:bg-accent transition-colors"
+            >
+              Public Portal
+            </button>
+
+            <button
+              aria-label="Notifications"
+              className="relative grid h-9 w-9 place-items-center rounded-lg border border-border bg-card hover:bg-accent transition-colors cursor-pointer"
+            >
+              <Bell className="h-4 w-4 text-muted-foreground" />
+              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-caramel" />
+            </button>
+
+            {/* User Initials Avatar */}
+            <div
+              className="grid h-9 w-9 place-items-center rounded-lg bg-primary font-mono text-xs font-bold text-primary-foreground shadow-sm cursor-pointer"
+              title={user?.name || "Architect"}
+            >
+              {user?.name ? user.name.slice(0, 2).toUpperCase() : "DS"}
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content Body */}
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 md:p-8">
           {children}
         </main>
       </div>
 
-      {/* Global Command Palette */}
+      {/* Command Palette Modal */}
       <CommandPalette
         isOpen={cmdOpen}
         onClose={() => setCmdOpen(false)}
@@ -335,4 +385,3 @@ export const WebShell: React.FC<WebShellProps> = ({
     </div>
   );
 };
-

@@ -41,8 +41,14 @@ class Settings(BaseSettings):
     @field_validator("workspace_root", mode="before")
     @classmethod
     def resolve_workspace(cls, v: str | Path) -> Path:
-        """Ensure workspace_root is an absolute path."""
-        return Path(v).resolve()
+        """Ensure workspace_root is an absolute path and points to repository root."""
+        p = Path(v).resolve()
+        curr = p
+        while not (curr / "AGENTS.md").exists() and curr != curr.parent:
+            curr = curr.parent
+        if (curr / "AGENTS.md").exists():
+            return curr
+        return p
 
     @field_validator("log_level", mode="before")
     @classmethod

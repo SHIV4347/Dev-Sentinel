@@ -18,6 +18,7 @@ import { SimulatorLabPage } from './pages/SimulatorLabPage';
 import { RegistryPage } from './pages/RegistryPage';
 import { DocsHealthPage } from './pages/DocsHealthPage';
 import { MultiAgentPage } from './pages/MultiAgentPage';
+import { AnalyzerPage } from './pages/AnalyzerPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
 
@@ -138,6 +139,7 @@ export const App: React.FC = () => {
         activeTab={activeTab}
         onNavigateTab={(tab) => setActiveTab(tab)}
         onBackToLanding={() => setViewMode('landing')}
+        findingsCount={report?.total_violations}
       >
         {activeTab === 'overview' && (
           <OverviewPage
@@ -173,6 +175,10 @@ export const App: React.FC = () => {
 
         {activeTab === 'fleet' && (
           <MultiAgentPage />
+        )}
+
+        {activeTab === 'analyzer' && (
+          <AnalyzerPage />
         )}
 
         {activeTab === 'settings' && (
