@@ -3,13 +3,24 @@ Integration tests for DevSentinel Antigravity security gate hook.
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from devsentinel.integrations.antigravity.hooks.security_gate import (
     process_hook_payload,
 )
+
+
+@pytest.fixture(autouse=True)
+def isolate_test_audit_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Ensure integration tests write to a test-isolated audit log."""
+    test_log = tmp_path / "test_audit.log"
+    monkeypatch.setenv("DEVSENTINEL_AUDIT_LOG_PATH", str(test_log))
+    return test_log
 
 
 def test_hook_payload_clean_write():

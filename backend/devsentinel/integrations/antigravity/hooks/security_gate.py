@@ -69,11 +69,16 @@ def log_audit_event(
     violations: list[Violation],
     decision: str,
 ) -> None:
-    """Append structured audit entry to .agents/security_gate_audit.log."""
+    """Append structured audit entry to .agents/security_gate_audit.log or custom path."""
     try:
-        audit_dir = REPO_ROOT / ".agents"
-        audit_dir.mkdir(parents=True, exist_ok=True)
-        audit_log = audit_dir / "security_gate_audit.log"
+        custom_log = os.environ.get("DEVSENTINEL_AUDIT_LOG_PATH")
+        if custom_log:
+            audit_log = Path(custom_log)
+            audit_log.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            audit_dir = REPO_ROOT / ".agents"
+            audit_dir.mkdir(parents=True, exist_ok=True)
+            audit_log = audit_dir / "security_gate_audit.log"
 
         entry = {
             "timestamp": datetime.now(UTC).isoformat(),

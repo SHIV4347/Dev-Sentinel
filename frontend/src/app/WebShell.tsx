@@ -149,21 +149,22 @@ export const WebShell: React.FC<WebShellProps> = ({
       {/* 1. DESKTOP / TABLET SIDEBAR */}
       <aside
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 transition-all duration-200 lg:flex",
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-sidebar p-4 transition-all duration-200 lg:flex shadow-xs",
           sidebarCollapsed ? "w-20" : "w-64"
         )}
       >
         {/* Top Logo & Back to Landing */}
-        <div className="flex items-center justify-between pb-4 border-b border-sidebar-border">
+        <div className="flex items-center justify-between pb-4 border-b border-border">
           <button
             onClick={onBackToLanding}
-            className="flex items-center gap-2 text-left cursor-pointer transition-opacity hover:opacity-80"
+            className="flex items-center gap-2 text-left cursor-pointer transition-opacity hover:opacity-85"
+            title="DevSentinel Mission Control"
           >
-            <Logo inverted />
+            <Logo />
           </button>
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="rounded p-1 text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-card hover:text-foreground border border-transparent hover:border-border transition-colors cursor-pointer"
             title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -172,13 +173,13 @@ export const WebShell: React.FC<WebShellProps> = ({
 
         {/* Workspace Switcher Tag */}
         {!sidebarCollapsed && (
-          <div className="eyebrow mt-6 mb-2 px-3 text-sidebar-foreground/50">
-            {activeWorkspace || "devsentinel / core"}
+          <div className="eyebrow mt-5 mb-2 px-3 text-muted-foreground truncate" title={activeWorkspace}>
+            {activeWorkspace || "Dev Sentinel (Active)"}
           </div>
         )}
 
         {/* Navigation items */}
-        <nav className="flex flex-col gap-1 mt-2">
+        <nav className="flex flex-col gap-1 mt-2 flex-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -187,20 +188,20 @@ export const WebShell: React.FC<WebShellProps> = ({
                 key={item.id}
                 onClick={() => onNavigateTab(item.id)}
                 className={cn(
-                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer text-left",
+                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer text-left select-none",
                   active
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
-                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                    ? "bg-card text-foreground font-semibold shadow-xs border border-border/80"
+                    : "text-muted-foreground hover:bg-card/60 hover:text-foreground",
                   sidebarCollapsed && "justify-center px-2"
                 )}
                 title={sidebarCollapsed ? item.label : undefined}
               >
-                <Icon className={cn("h-4 w-4 shrink-0", active ? "text-sidebar-primary" : "text-sidebar-foreground/60 group-hover:text-sidebar-primary")} />
+                <Icon className={cn("h-4 w-4 shrink-0 transition-colors", active ? "text-primary" : "text-muted-foreground group-hover:text-primary")} />
                 {!sidebarCollapsed && (
                   <>
                     <span className="flex-1 truncate">{item.label}</span>
                     {item.count && (
-                      <span className="rounded bg-destructive/20 px-1.5 py-0.5 font-mono text-[0.65rem] font-bold text-destructive-foreground">
+                      <span className="rounded bg-destructive/15 px-1.5 py-0.5 font-mono text-[0.65rem] font-bold text-destructive">
                         {item.count}
                       </span>
                     )}
@@ -213,38 +214,43 @@ export const WebShell: React.FC<WebShellProps> = ({
 
         {/* Bottom Fleet Status Card */}
         {!sidebarCollapsed ? (
-          <div className="mt-auto rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3.5 text-sidebar-foreground">
-            <div className="eyebrow text-sidebar-foreground/60">Fleet status</div>
+          <div className="mt-auto rounded-xl border border-border bg-card p-3.5 text-foreground shadow-xs">
+            <div className="eyebrow text-muted-foreground">Fleet Status</div>
             <div className="mt-2 flex items-center justify-between text-xs font-mono">
               <span className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-sidebar-primary animate-pulse" />
-                4 agents synced
+                <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
+                Active governance
               </span>
-              <span className="text-sidebar-primary font-bold">100%</span>
+              <span className="text-primary font-bold">100%</span>
             </div>
-            <div className="mt-3 pt-2.5 border-t border-sidebar-border flex items-center justify-between">
-              <span className="text-xs text-sidebar-foreground/70 truncate">{user?.name || "Lead Architect"}</span>
+            <div className="mt-3 pt-2.5 border-t border-border flex items-center justify-between">
+              <div className="truncate pr-2">
+                <div className="text-xs font-semibold text-foreground truncate">{user?.name || "Developer Session"}</div>
+                <div className="text-[0.68rem] text-muted-foreground truncate">{user?.role || "Lead Architect"}</div>
+              </div>
               <button
                 onClick={() => {
                   logout();
                   onBackToLanding();
+                  success('Signed out successfully');
                 }}
-                className="text-sidebar-foreground/60 hover:text-destructive transition-colors"
-                title="Sign out"
+                className="text-muted-foreground hover:text-destructive p-1 rounded-md hover:bg-surface transition-colors cursor-pointer"
+                title="Sign out of DevSentinel"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
         ) : (
-          <div className="mt-auto flex flex-col items-center gap-3 pt-4 border-t border-sidebar-border">
-            <span className="h-2 w-2 rounded-full bg-sidebar-primary" title="Fleet Online" />
+          <div className="mt-auto flex flex-col items-center gap-3 pt-4 border-t border-border">
+            <span className="h-2 w-2 rounded-full bg-emerald-600" title="Governance Fleet Active" />
             <button
               onClick={() => {
                 logout();
                 onBackToLanding();
+                success('Signed out successfully');
               }}
-              className="text-sidebar-foreground/60 hover:text-destructive"
+              className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-card transition-colors cursor-pointer"
               title="Sign out"
             >
               <LogOut className="h-4 w-4" />
@@ -260,21 +266,21 @@ export const WebShell: React.FC<WebShellProps> = ({
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
-            className="h-full w-72 border-r border-sidebar-border bg-sidebar p-5 flex flex-col"
+            className="h-full w-72 border-r border-border bg-sidebar p-5 flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-4 border-b border-sidebar-border">
-              <Logo inverted />
+            <div className="flex items-center justify-between pb-4 border-b border-border">
+              <Logo />
               <button
                 aria-label="Close menu"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-sidebar-foreground/70 hover:text-sidebar-foreground"
+                className="text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <nav className="flex flex-col gap-1.5 mt-6">
+            <nav className="flex flex-col gap-1.5 mt-6 flex-1 overflow-y-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -288,14 +294,14 @@ export const WebShell: React.FC<WebShellProps> = ({
                     className={cn(
                       "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer text-left",
                       active
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-                        : "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                        ? "bg-card text-foreground font-semibold shadow-xs border border-border/80"
+                        : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
                     )}
                   >
-                    <Icon className={cn("h-4 w-4", active && "text-sidebar-primary")} />
+                    <Icon className={cn("h-4 w-4", active ? "text-primary" : "text-muted-foreground")} />
                     <span className="flex-1">{item.label}</span>
                     {item.count && (
-                      <span className="rounded bg-destructive/20 px-1.5 py-0.5 font-mono text-[0.65rem] text-destructive-foreground">
+                      <span className="rounded bg-destructive/15 px-1.5 py-0.5 font-mono text-[0.65rem] font-bold text-destructive">
                         {item.count}
                       </span>
                     )}
@@ -304,16 +310,21 @@ export const WebShell: React.FC<WebShellProps> = ({
               })}
             </nav>
 
-            <div className="mt-auto border-t border-sidebar-border pt-4">
+            <div className="mt-auto border-t border-border pt-4">
+              <div className="mb-3 px-1">
+                <div className="text-xs font-semibold text-foreground">{user?.name || "Developer Session"}</div>
+                <div className="text-[0.68rem] text-muted-foreground">{user?.email}</div>
+              </div>
               <button
                 onClick={() => {
                   logout();
+                  setMobileMenuOpen(false);
                   onBackToLanding();
+                  success('Signed out successfully');
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10 cursor-pointer"
               >
-                <LogOut className="h-4 w-4" />
-                <span>Sign Out</span>
+                <LogOut className="h-4 w-4" /> Sign out
               </button>
             </div>
           </aside>

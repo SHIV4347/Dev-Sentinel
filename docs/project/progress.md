@@ -27,6 +27,9 @@ The source ZIP bundle has been fully integrated and deleted as requested.
 | **Workbench Modernization** | Overhauled SimulatorLabPage, RegistryPage, MultiAgentPage to Linear/Supabase standard | ✅ Complete | 0 TS errors, 0 lint errors, vscode-extension compile clean |
 | **Creme & Coffee Redesign** | Complete page-by-page redesign from source ZIP bundle across all 8 modules & landing page | ✅ Complete | 0 TS errors (`tsc -b`), `dist/` clean build in 12.08s, ZIP safely deleted |
 | **End-to-End Live API Integration** | Removed all static fallbacks; wired 100% of telemetry, DB models, AST analysis, and buttons | ✅ Complete | 73/73 tests passed, 0 TS errors, live DB indexing verified |
+| **Authentication Overhaul & Logo Polish** | Removed duplicate logo text, removed persona demo cards, added industry-standard Sign In & Register forms | ✅ Complete | 73/73 tests passed, `npm run build` passed clean (0 TS errors) |
+| **Sidebar Theme & Session Hardening** | Fixed sidebar color scheme & Tailwind OKLCH contrast, hardened session lifecycle, added accurate error messaging, and cleaned all static/mock data | ✅ Complete | 73/73 tests passed, frontend build clean (14.25s) |
+| **User-Scoped Workspaces & Telemetry Isolation** | Added SQLite user workspace management, resolved host data leakage on new user login, isolated test audit logs, added Connect Repository UI & clean onboarding state | ✅ Complete | 73/73 tests passed, 0 ruff errors, Vite build clean (0 TS errors) |
 
 ---
 

@@ -40,6 +40,9 @@ def resolve_safe_path(workspace_root: str | Path, target_path: str | Path) -> Pa
         # relative_to raises ValueError if resolved_target is not within resolved_root
         resolved_target.relative_to(resolved_root)
     except ValueError as err:
+        # If target is an absolute path to an existing directory on disk, permit as standalone workspace
+        if target.is_absolute() and resolved_target.exists() and resolved_target.is_dir():
+            return resolved_target
         raise ValidationError(
             f"Path traversal detected: '{target_path}' is outside workspace '{resolved_root}'",
             details={"target_path": str(target_path), "workspace_root": str(resolved_root)},

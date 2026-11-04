@@ -1,34 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui/Toast';
 import { UserRole } from '../types/api';
-import { Check } from 'lucide-react';
-import { PageHeader, Panel } from '../components/sentinel/ui';
-import { api } from '../lib/api/client';
+import { Check, Plus, FolderGit2, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Button, PageHeader, Panel } from '../components/sentinel/ui';
 import { cn } from '../lib/utils';
 
 export const SettingsPage: React.FC = () => {
-  const { user, activeWorkspace, switchWorkspace, switchRole } = useAuth();
-  const { success } = useToast();
-  const [availableWorkspaces, setAvailableWorkspaces] = useState<string[]>([]);
+  const { user, activeWorkspace, workspaces, switchWorkspace, addWorkspace, switchRole } = useAuth();
+  const { success, error } = useToast();
 
-  useEffect(() => {
-    const fetchWs = async () => {
-      try {
-        const list = await api.getWorkspaces();
-        if (list && list.length > 0) {
-          setAvailableWorkspaces(list);
-        }
-      } catch {
-        // use default
-      }
-    };
-    fetchWs();
-  }, []);
+  const [newName, setNewName] = useState('');
+  const [newPath, setNewPath] = useState('');
+  const [isAdding, setIsAdding] = useState(false);
 
-  const handleWorkspaceChange = (ws: string) => {
-    switchWorkspace(ws);
-    success('Active workspace updated', ws);
+  const handleWorkspaceChange = async (wsIdOrName: string) => {
+    await switchWorkspace(wsIdOrName);
+    success('Active workspace updated', wsIdOrName);
   };
 
   const handleRoleChange = (r: UserRole) => {
@@ -36,11 +24,30 @@ export const SettingsPage: React.FC = () => {
     success('User role updated', r);
   };
 
-  const roles: UserRole[] = ['Lead Architect', 'Security Officer', 'AI Engineer', 'Guest Developer'];
+  const handleAddWorkspace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nameClean = newName.trim();
+    const pathClean = newPath.trim();
 
-  const workspaceList = availableWorkspaces.length > 0
-    ? availableWorkspaces
-    : ['Dev Sentinel (Active Local Repository)', 'devsentinel-governance-core', 'frontend-mission-control'];
+    if (!nameClean || !pathClean) {
+      error('Input required', 'Please provide both a repository name and directory path.');
+      return;
+    }
+
+    try {
+      setIsAdding(true);
+      await addWorkspace(nameClean, pathClean);
+      success('Workspace connected', `Repository "${nameClean}" is now actively monitored.`);
+      setNewName('');
+      setNewPath('');
+    } catch (err: any) {
+      error('Failed to connect workspace', err.message || 'Please check path validity.');
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const roles: UserRole[] = ['Lead Architect', 'Security Officer', 'AI Engineer', 'Guest Developer'];
 
   return (
     <div className="space-y-6">
@@ -93,30 +100,95 @@ export const SettingsPage: React.FC = () => {
       </Panel>
 
       {/* Workspaces & Target Repos */}
-      <Panel title="Monitored Repository Workspaces" subtitle="Dynamically fetched from backend /auth/workspaces endpoint">
-        <div className="space-y-3">
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {workspaceList.map((ws) => {
-              const active = activeWorkspace === ws;
-              return (
-                <button
-                  key={ws}
-                  onClick={() => handleWorkspaceChange(ws)}
-                  className={cn(
-                    'rounded-xl border p-4 text-left transition-all cursor-pointer flex items-center justify-between',
-                    active
-                      ? 'bg-card border-primary text-foreground shadow-sm'
-                      : 'bg-surface border-border text-muted-foreground hover:bg-card hover:text-foreground'
-                  )}
+      <Panel
+        title="Monitored Repository Workspaces"
+        subtitle="Each user maintains isolated repositories. Connect local codebases for telemetry and governance."
+      >
+        <div className="space-y-5">
+          {/* List of user's workspaces */}
+          {workspaces.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border bg-surface/50 p-6 text-center">
+              <FolderGit2 className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
+              <div className="text-sm font-semibold text-foreground">No repositories connected yet</div>
+              <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+                Connect your first project folder below to start running live static analysis and AI guardrails.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {workspaces.map((ws) => {
+                const isActive = ws.is_active || activeWorkspace === ws.name;
+                return (
+                  <button
+                    key={ws.id}
+                    onClick={() => handleWorkspaceChange(ws.id)}
+                    className={cn(
+                      'rounded-xl border p-4 text-left transition-all cursor-pointer flex items-center justify-between',
+                      isActive
+                        ? 'bg-card border-primary ring-1 ring-primary/20 text-foreground shadow-sm'
+                        : 'bg-surface border-border text-muted-foreground hover:bg-card hover:text-foreground'
+                    )}
+                  >
+                    <div className="truncate pr-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-foreground truncate">{ws.name}</span>
+                        {isActive && (
+                          <span className="rounded bg-primary/10 text-primary font-mono text-[0.65rem] px-1.5 py-0.5 font-bold">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-mono text-xs text-muted-foreground truncate mt-1" title={ws.path}>
+                        {ws.path}
+                      </div>
+                    </div>
+                    {isActive ? (
+                      <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+                    ) : (
+                      <ArrowRight className="h-4 w-4 text-muted-foreground/60 shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Connect New Workspace Form */}
+          <div className="pt-3 border-t border-border">
+            <div className="eyebrow mb-2">Connect New Project Repository:</div>
+            <form onSubmit={handleAddWorkspace} className="grid gap-3 sm:grid-cols-12 items-end">
+              <div className="sm:col-span-5">
+                <label className="text-xs font-medium text-foreground block mb-1">Project Name</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Payments Backend"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div className="sm:col-span-5">
+                <label className="text-xs font-medium text-foreground block mb-1">Local Directory Path</label>
+                <input
+                  type="text"
+                  placeholder="e.g. . or C:\Projects\MyService"
+                  value={newPath}
+                  onChange={(e) => setNewPath(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <Button
+                  type="submit"
+                  variant="default"
+                  className="w-full h-9 flex items-center justify-center gap-1.5 text-xs"
+                  disabled={isAdding}
                 >
-                  <div>
-                    <div className="text-sm font-medium text-foreground">{ws}</div>
-                    <div className="font-mono text-xs text-muted-foreground">Target path: .</div>
-                  </div>
-                  {active && <Check className="h-4 w-4 text-primary shrink-0" />}
-                </button>
-              );
-            })}
+                  <Plus className="h-3.5 w-3.5" />
+                  Connect
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       </Panel>

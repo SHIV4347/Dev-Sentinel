@@ -96,8 +96,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   const complianceScore = report?.health_score?.score !== undefined
     ? Number(report.health_score.score).toFixed(1)
-    : '83.0';
-  const grade = report?.health_score?.grade || 'B';
+    : '100.0';
+  const grade = report?.health_score?.grade || 'A';
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-background text-foreground font-sans">
@@ -161,7 +161,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* Hero Interactive Card Preview connected to live backend telemetry */}
         <div className="panel relative overflow-hidden p-0 shadow-glow animate-rise [animation-delay:150ms] border border-border">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-primary/10 to-transparent animate-scan" />
-          
+
           <div className="flex items-center justify-between border-b border-border bg-surface/50 px-5 py-3.5">
             <span className="eyebrow flex items-center gap-2">
               <LiveDot /> Live Interception Feed
@@ -183,35 +183,37 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <ul className="divide-y divide-border bg-card">
-            {(auditFeed.length > 0 ? auditFeed : [
-              { timestamp: '12:42:08', decision: 'deny', target_file: 'creds.py', tool: 'write_to_file', event_type: 'PreToolUse' },
-              { timestamp: '12:41:36', decision: 'allow', target_file: 'app.py', tool: 'write_to_file', event_type: 'PostToolUse' },
-              { timestamp: '12:40:12', decision: 'deny', target_file: 'secrets_config.py', tool: 'write_to_file', event_type: 'PreInvocation' },
-              { timestamp: '12:38:55', decision: 'allow', target_file: 'math_utils.py', tool: 'write_to_file', event_type: 'PostToolUse' },
-            ]).slice(0, 4).map((f, idx) => {
-              const isDenied = f.decision === 'deny' || f.decision === 'BLOCKED';
-              const timeStr = f.timestamp
-                ? new Date(f.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                : '12:42';
+            {auditFeed.length > 0 ? (
+              auditFeed.slice(0, 4).map((f, idx) => {
+                const isDenied = f.decision === 'deny' || f.decision === 'BLOCKED';
+                const timeStr = f.timestamp
+                  ? new Date(f.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  : 'Recent';
 
-              return (
-                <li key={idx} className="flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-accent/40">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-secondary font-mono text-[0.65rem] font-bold text-secondary-foreground">
-                    {f.tool ? f.tool.slice(0, 2).toUpperCase() : 'AG'}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-foreground">
-                      {f.tool || 'Antigravity'} <span className="font-mono text-xs text-muted-foreground ml-1">{timeStr}</span>
+                return (
+                  <li key={idx} className="flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-accent/40">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-secondary font-mono text-[0.65rem] font-bold text-secondary-foreground">
+                      {f.tool ? f.tool.slice(0, 2).toUpperCase() : 'AG'}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium text-foreground">
+                        {f.tool || 'Antigravity'} <span className="font-mono text-xs text-muted-foreground ml-1">{timeStr}</span>
+                      </div>
+                      <div className="truncate font-mono text-xs text-muted-foreground">{f.target_file}</div>
                     </div>
-                    <div className="truncate font-mono text-xs text-muted-foreground">{f.target_file}</div>
-                  </div>
-                  <Chip tone={isDenied ? 'bad' : 'ok'}>
-                    {isDenied ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />}
-                    {isDenied ? 'BLOCKED' : 'ALLOWED'}
-                  </Chip>
-                </li>
-              );
-            })}
+                    <Chip tone={isDenied ? 'bad' : 'ok'}>
+                      {isDenied ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />}
+                      {isDenied ? 'BLOCKED' : 'ALLOWED'}
+                    </Chip>
+                  </li>
+                );
+              })
+            ) : (
+              <li className="px-5 py-8 text-center text-xs font-mono text-muted-foreground flex flex-col items-center justify-center gap-1.5">
+                <Check className="h-5 w-5 text-emerald-600" />
+                <span>Zero interceptions — Real-time AI agent telemetry is clean.</span>
+              </li>
+            )}
           </ul>
         </div>
       </section>

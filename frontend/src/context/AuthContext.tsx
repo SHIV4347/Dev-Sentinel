@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { UserProfile, UserRole } from '../types/api';
+import { UserProfile, UserRole, WorkspaceItem } from '../types/api';
 import { apiClient } from '../lib/apiClient';
 
 export interface DemoPersona {
@@ -40,48 +40,57 @@ export const DEMO_PERSONAS: DemoPersona[] = [
 
 export const DEMO_USERS = DEMO_PERSONAS;
 
-export const WORKSPACES: string[] = [
-  'Dev Sentinel (Active Repository)',
-  'devsentinel-governance-core',
-  'frontend-mission-control',
-];
-
 interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
   token: string | null;
   activeWorkspace: string;
-  workspaces: string[];
+  activeWorkspaceItem: WorkspaceItem | null;
+  workspaces: WorkspaceItem[];
   loadingAuth: boolean;
   engineOnline: boolean;
   authError: string | null;
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (data: { email: string; password: string; name: string; role: string; workspace: string }) => Promise<boolean>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<boolean>;
+  register: (data: { email: string; password: string; name: string; role: string; workspace: string }, rememberMe?: boolean) => Promise<boolean>;
   loginWithDemo: (demoId: string) => Promise<boolean>;
   logout: () => void;
   switchRole: (role: UserRole) => void;
-  switchWorkspace: (workspace: string) => void;
+  switchWorkspace: (workspaceIdOrName: string) => Promise<void>;
+  addWorkspace: (name: string, path: string) => Promise<WorkspaceItem | null>;
+  refreshWorkspaces: () => Promise<void>;
   clearError: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('devsentinel_auth_token'));
+  const [token, setToken] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem('devsentinel_auth_token') || sessionStorage.getItem('devsentinel_auth_token');
+  });
+
   const [user, setUser] = useState<UserProfile | null>(() => {
+    if (typeof window === 'undefined') return null;
     try {
-      const saved = localStorage.getItem('devsentinel_user_profile');
+      const saved = localStorage.getItem('devsentinel_user_profile') || sessionStorage.getItem('devsentinel_user_profile');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
     }
   });
 
+  const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>([]);
+  const [activeWorkspaceItem, setActiveWorkspaceItem] = useState<WorkspaceItem | null>(null);
+
   const [activeWorkspace, setActiveWorkspace] = useState<string>(() => {
-    return localStorage.getItem('devsentinel_workspace') || 'Dev Sentinel (Active Repository)';
+    if (typeof window === 'undefined') return 'No active workspace';
+    return (
+      localStorage.getItem('devsentinel_workspace') ||
+      sessionStorage.getItem('devsentinel_workspace') ||
+      'No active workspace'
+    );
   });
 
-  const [workspaces, setWorkspaces] = useState<string[]>(WORKSPACES);
   const [loadingAuth, setLoadingAuth] = useState<boolean>(false);
   const [engineOnline, setEngineOnline] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -108,69 +117,106 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loadWorkspaces = useCallback(async () => {
     try {
       const ws = await apiClient.getWorkspaces();
-      if (ws && ws.length > 0) {
+      if (Array.isArray(ws)) {
         setWorkspaces(ws);
+        const active = ws.find((w) => w.is_active) || ws[0] || null;
+        if (active) {
+          setActiveWorkspaceItem(active);
+          setActiveWorkspace(active.name);
+          if (typeof window !== 'undefined') {
+            const storage = localStorage.getItem('devsentinel_auth_token') ? localStorage : sessionStorage;
+            storage.setItem('devsentinel_workspace', active.name);
+          }
+        } else {
+          setActiveWorkspaceItem(null);
+          setActiveWorkspace('No workspace connected');
+        }
       }
     } catch {
-      // Fallback to default
+      // Offline fallback
     }
   }, []);
 
   // Verify token on mount with backend
   useEffect(() => {
-    loadWorkspaces();
     const verifySession = async () => {
-      const storedToken = localStorage.getItem('devsentinel_auth_token');
+      const storedToken =
+        (typeof window !== 'undefined' &&
+          (localStorage.getItem('devsentinel_auth_token') || sessionStorage.getItem('devsentinel_auth_token'))) ||
+        null;
+
       if (storedToken) {
         try {
           const profile = await apiClient.getMe();
           setUser(profile);
-          localStorage.setItem('devsentinel_user_profile', JSON.stringify(profile));
-        } catch {
-          logout();
+          const targetStorage = localStorage.getItem('devsentinel_auth_token') ? localStorage : sessionStorage;
+          targetStorage.setItem('devsentinel_user_profile', JSON.stringify(profile));
+          await loadWorkspaces();
+        } catch (err: any) {
+          if (err?.code === 'UNAUTHORIZED') {
+            logout();
+          }
         }
+      } else {
+        await loadWorkspaces();
       }
     };
     verifySession();
   }, [loadWorkspaces]);
 
-  const saveAuthSession = (authToken: string, profile: UserProfile) => {
+  const saveAuthSession = (authToken: string, profile: UserProfile, remember: boolean = true) => {
     setToken(authToken);
     setUser(profile);
-    localStorage.setItem('devsentinel_auth_token', authToken);
-    localStorage.setItem('devsentinel_user_profile', JSON.stringify(profile));
+    if (typeof window !== 'undefined') {
+      if (remember) {
+        localStorage.setItem('devsentinel_auth_token', authToken);
+        localStorage.setItem('devsentinel_user_profile', JSON.stringify(profile));
+        sessionStorage.removeItem('devsentinel_auth_token');
+        sessionStorage.removeItem('devsentinel_user_profile');
+      } else {
+        sessionStorage.setItem('devsentinel_auth_token', authToken);
+        sessionStorage.setItem('devsentinel_user_profile', JSON.stringify(profile));
+        localStorage.removeItem('devsentinel_auth_token');
+        localStorage.removeItem('devsentinel_user_profile');
+      }
+    }
   };
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string, rememberMe: boolean = true): Promise<boolean> => {
     setLoadingAuth(true);
     setAuthError(null);
     try {
       const res = await apiClient.login({ email, password });
-      saveAuthSession(res.access_token, res.user);
+      saveAuthSession(res.access_token, res.user, rememberMe);
+      await loadWorkspaces();
       return true;
     } catch (err: any) {
-      setAuthError(err.message || 'Authentication failed. Please check credentials.');
+      setAuthError(err.message || 'Invalid email or password.');
       return false;
     } finally {
       setLoadingAuth(false);
     }
   };
 
-  const register = async (data: {
-    email: string;
-    password: string;
-    name: string;
-    role: string;
-    workspace: string;
-  }): Promise<boolean> => {
+  const register = async (
+    data: {
+      email: string;
+      password: string;
+      name: string;
+      role: string;
+      workspace: string;
+    },
+    rememberMe: boolean = true
+  ): Promise<boolean> => {
     setLoadingAuth(true);
     setAuthError(null);
     try {
       const res = await apiClient.register(data);
-      saveAuthSession(res.access_token, res.user);
+      saveAuthSession(res.access_token, res.user, rememberMe);
+      await loadWorkspaces();
       return true;
     } catch (err: any) {
-      setAuthError(err.message || 'Registration failed.');
+      setAuthError(err.message || 'Registration failed. Please check inputs.');
       return false;
     } finally {
       setLoadingAuth(false);
@@ -182,10 +228,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthError(null);
     try {
       const res = await apiClient.demoLogin(demoId);
-      saveAuthSession(res.access_token, res.user);
+      saveAuthSession(res.access_token, res.user, true);
+      await loadWorkspaces();
       return true;
     } catch (err: any) {
-      // Fallback local persona if backend is offline
       const persona = DEMO_PERSONAS.find((p) => p.id === demoId) || DEMO_PERSONAS[0];
       const localProfile: UserProfile = {
         id: `usr_${persona.id}`,
@@ -195,7 +241,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         workspace: activeWorkspace,
         created_at: new Date().toISOString(),
       };
-      saveAuthSession('local-demo-token', localProfile);
+      saveAuthSession('local-demo-token', localProfile, true);
       return true;
     } finally {
       setLoadingAuth(false);
@@ -205,24 +251,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setToken(null);
     setUser(null);
-    localStorage.removeItem('devsentinel_auth_token');
-    localStorage.removeItem('devsentinel_user_profile');
+    setAuthError(null);
+    setWorkspaces([]);
+    setActiveWorkspaceItem(null);
+    setActiveWorkspace('No workspace connected');
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('devsentinel_auth_token');
+      localStorage.removeItem('devsentinel_user_profile');
+      localStorage.removeItem('devsentinel_workspace');
+      sessionStorage.removeItem('devsentinel_auth_token');
+      sessionStorage.removeItem('devsentinel_user_profile');
+      sessionStorage.removeItem('devsentinel_workspace');
+    }
   };
 
   const switchRole = (newRole: UserRole) => {
     if (!user) return;
     const updated = { ...user, role: newRole };
     setUser(updated);
-    localStorage.setItem('devsentinel_user_profile', JSON.stringify(updated));
+    if (typeof window !== 'undefined') {
+      const storage = localStorage.getItem('devsentinel_auth_token') ? localStorage : sessionStorage;
+      storage.setItem('devsentinel_user_profile', JSON.stringify(updated));
+    }
   };
 
-  const switchWorkspace = (workspace: string) => {
-    setActiveWorkspace(workspace);
-    localStorage.setItem('devsentinel_workspace', workspace);
-    if (user) {
-      const updated = { ...user, workspace };
-      setUser(updated);
-      localStorage.setItem('devsentinel_user_profile', JSON.stringify(updated));
+  const switchWorkspace = async (workspaceIdOrName: string) => {
+    const target = workspaces.find((w) => w.id === workspaceIdOrName || w.name === workspaceIdOrName);
+    if (target) {
+      try {
+        await apiClient.activateWorkspace(target.id);
+      } catch (err) {
+        console.warn('Failed to switch workspace on backend:', err);
+      }
+      setActiveWorkspaceItem(target);
+      setActiveWorkspace(target.name);
+      if (typeof window !== 'undefined') {
+        const storage = localStorage.getItem('devsentinel_auth_token') ? localStorage : sessionStorage;
+        storage.setItem('devsentinel_workspace', target.name);
+      }
+    } else {
+      setActiveWorkspace(workspaceIdOrName);
+    }
+  };
+
+  const addWorkspace = async (name: string, path: string): Promise<WorkspaceItem | null> => {
+    try {
+      const created = await apiClient.createWorkspace({ name, path });
+      await loadWorkspaces();
+      return created;
+    } catch (err) {
+      console.error('Failed to add workspace:', err);
+      throw err;
     }
   };
 
@@ -233,6 +312,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         token,
         activeWorkspace,
+        activeWorkspaceItem,
         workspaces,
         loadingAuth,
         engineOnline,
@@ -243,6 +323,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         switchRole,
         switchWorkspace,
+        addWorkspace,
+        refreshWorkspaces: loadWorkspaces,
         clearError,
       }}
     >

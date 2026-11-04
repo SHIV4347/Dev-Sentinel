@@ -5,15 +5,12 @@ import logo from "../../assets/devsentinel-logo.png";
 
 export function Logo({ className, inverted }: { className?: string; inverted?: boolean }) {
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
+    <div className={cn("flex items-center", className)}>
       <img
         src={logo}
-        alt="DevSentinel Logo"
-        className={cn("h-7 w-auto object-contain", inverted && "rounded-lg bg-card/90 px-2 py-1")}
+        alt="dev sentinel"
+        className={cn("h-8 w-auto object-contain", inverted && "rounded-lg bg-card/90 px-2.5 py-1.5")}
       />
-      <span className={cn("font-semibold tracking-tight font-sans text-base", inverted ? "text-sidebar-foreground" : "text-foreground")}>
-        Dev<span className="text-caramel">Sentinel</span>
-      </span>
     </div>
   );
 }

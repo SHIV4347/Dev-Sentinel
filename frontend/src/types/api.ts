@@ -34,6 +34,14 @@ export interface ComplianceReport {
   security_violations_count: number;
   standards_violations_count: number;
   violations: Violation[];
+  is_empty_workspace?: boolean;
+}
+
+export interface WorkspaceItem {
+  id: string;
+  name: string;
+  path: string;
+  is_active: boolean;
 }
 
 export interface RegistryEntry {

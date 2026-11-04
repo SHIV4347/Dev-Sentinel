@@ -71,3 +71,25 @@ class AuthTokenResponse(BaseModel):
     access_token: str = Field(..., description="Signed bearer authorization token")
     token_type: str = Field(default="Bearer")
     user: UserProfile = Field(..., description="Authenticated user profile")
+
+
+class WorkspaceItem(BaseModel):
+    """User registered project workspace."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str = Field(..., description="Unique workspace identifier")
+    user_id: str = Field(..., description="User ID owner of workspace")
+    name: str = Field(..., description="Human-friendly project workspace name")
+    path: str = Field(..., description="Filesystem directory path of repository")
+    is_active: bool = Field(default=True, description="Whether this is the currently active workspace")
+    created_at: str = Field(..., description="ISO timestamp")
+
+
+class CreateWorkspaceRequest(BaseModel):
+    """Payload to register a new project workspace directory."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str = Field(..., min_length=1, description="Repository or project name")
+    path: str = Field(..., min_length=1, description="Directory path on disk")

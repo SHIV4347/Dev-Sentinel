@@ -13,6 +13,7 @@ import {
   UserProfile,
   WorkspaceAnalysis,
   WorkspaceDocAuditResult,
+  WorkspaceItem,
 } from '../types/api';
 
 const API_BASE_URL = '/api';
@@ -65,7 +66,9 @@ class ApiClient {
 
   private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     const url = `${API_BASE_URL}${endpoint}`;
-    const token = typeof window !== 'undefined' ? localStorage.getItem('devsentinel_auth_token') : null;
+    const token = typeof window !== 'undefined'
+      ? (localStorage.getItem('devsentinel_auth_token') || sessionStorage.getItem('devsentinel_auth_token'))
+      : null;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -83,8 +86,26 @@ class ApiClient {
       this.setEngineStatus(true);
 
       if (res.status === 401) {
-        this.triggerAuthError();
-        throw new ApiError('Session expired or unauthorized', 'UNAUTHORIZED');
+        let authMsg = 'Session expired or unauthorized';
+        try {
+          const errJson = await res.json();
+          if (errJson?.detail) {
+            authMsg = typeof errJson.detail === 'string' ? errJson.detail : JSON.stringify(errJson.detail);
+          } else if (errJson?.error?.message) {
+            authMsg = errJson.error.message;
+          }
+        } catch {
+          // ignore parsing error
+        }
+
+        const isAuthEndpoint = endpoint.includes('/auth/login') ||
+          endpoint.includes('/auth/register') ||
+          endpoint.includes('/auth/demo-login');
+
+        if (!isAuthEndpoint) {
+          this.triggerAuthError();
+        }
+        throw new ApiError(authMsg, 'UNAUTHORIZED');
       }
 
       if (!res.ok) {
@@ -94,7 +115,15 @@ class ApiClient {
 
         try {
           const errorJson = await res.json();
-          if (errorJson?.error?.message) {
+          if (errorJson?.detail) {
+            if (typeof errorJson.detail === 'string') {
+              errorMsg = errorJson.detail;
+            } else if (Array.isArray(errorJson.detail) && errorJson.detail[0]?.msg) {
+              errorMsg = errorJson.detail[0].msg;
+            } else {
+              errorMsg = JSON.stringify(errorJson.detail);
+            }
+          } else if (errorJson?.error?.message) {
             errorMsg = errorJson.error.message;
             errorCode = errorJson.error.code || errorCode;
             details = errorJson.error.details;
@@ -139,7 +168,9 @@ class ApiClient {
     format: 'markdown' | 'html' | 'json' = 'markdown'
   ): Promise<string> {
     const url = `${API_BASE_URL}/reporter/export?workspace_path=${encodeURIComponent(workspacePath)}&format=${format}`;
-    const token = typeof window !== 'undefined' ? localStorage.getItem('devsentinel_auth_token') : null;
+    const token = typeof window !== 'undefined'
+      ? (localStorage.getItem('devsentinel_auth_token') || sessionStorage.getItem('devsentinel_auth_token'))
+      : null;
     const res = await fetch(url, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
@@ -261,8 +292,21 @@ class ApiClient {
     return this.request<UserProfile>('/auth/me');
   }
 
-  async getWorkspaces(): Promise<string[]> {
-    return this.request<string[]>('/auth/workspaces');
+  async getWorkspaces(): Promise<WorkspaceItem[]> {
+    return this.request<WorkspaceItem[]>('/auth/workspaces');
+  }
+
+  async createWorkspace(payload: { name: string; path: string }): Promise<WorkspaceItem> {
+    return this.request<WorkspaceItem>('/auth/workspaces', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async activateWorkspace(workspaceId: string): Promise<WorkspaceItem> {
+    return this.request<WorkspaceItem>(`/auth/workspaces/${encodeURIComponent(workspaceId)}/activate`, {
+      method: 'POST',
+    });
   }
 }
 

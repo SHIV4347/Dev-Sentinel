@@ -4,6 +4,75 @@ All meaningful changes to this project are recorded here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.7.4] - 2026-11-04
+
+### User-Scoped Workspace Architecture, Audit Log Isolation & Clean Onboarding Flow
+
+#### Added
+- **Multi-Tenant SQLite Workspaces (`backend/devsentinel/modules/auth/service.py`)**:
+  - Added `workspaces` table to `devsentinel.db` (`id`, `user_id`, `name`, `path`, `is_active`, `created_at`).
+  - Added `create_user_workspace`, `list_user_workspaces`, `get_user_active_workspace`, and `set_active_workspace` methods.
+  - Demo personas (`alex.vance`, `elena.rostova`, `devon.miles`) are pre-seeded with local workspace entries, while new user registrations start with a completely clean slate (0 workspaces).
+- **Workspace API Endpoints (`backend/devsentinel/api/auth.py`)**:
+  - `GET /auth/workspaces`: returns the authenticated user's registered workspaces.
+  - `POST /auth/workspaces`: registers and automatically activates a new workspace for the authenticated user.
+  - `POST /auth/workspaces/{workspace_id}/activate`: switches the active workspace for the authenticated user.
+- **Connect Repository UI in Settings (`frontend/src/pages/SettingsPage.tsx`)**:
+  - Interactive "Connect New Project Repository" form allowing users to register any local folder path with a friendly project name.
+  - Visual workspace cards displaying workspace name, directory path, active indicator badge, and one-click switching.
+- **Mission Control Onboarding Zero-State (`frontend/src/pages/OverviewPage.tsx`)**:
+  - Clean onboarding banner when a user has no connected workspace (`report.is_empty_workspace: true`), preventing false alarm scans and directing users to connect their repository.
+
+#### Fixed
+- **Host Workspace Data Leakage in Compliance Reporter (`backend/devsentinel/api/reporter.py`)**:
+  - Resolved issue where newly logged-in users saw the host workspace's 62 files, 24 violations, and Grade D. The endpoint now extracts the authenticated user's bearer token, resolves their active workspace from SQLite, and returns an authentic zero-state if no workspace is registered.
+- **Audit Log Test Contamination (`security_gate.py`, `test_security_gate_hook.py`)**:
+  - Hook now respects `DEVSENTINEL_AUDIT_LOG_PATH` environment variable. Integration tests write to an isolated temporary directory, keeping `.agents/security_gate_audit.log` completely clean from test entries (such as `creds.py BLOCKED`).
+
+---
+
+## [0.7.3] - 2026-11-04
+
+### Sidebar Theme Harmonization, Session Lifecycle Hardening & Static Data Cleanup
+
+#### Fixed
+- **Sidebar Color Scheme & Contrast (`index.css`, `WebShell.tsx`)**:
+  - Aligned sidebar variables (`--sidebar`, `--sidebar-border`, `--sidebar-foreground`) to the DevSentinel Creme & Coffee design language (`oklch(0.94 0.022 78)`).
+  - Resolved Tailwind v3 OKLCH opacity modifier bug (`text-sidebar-foreground/75` generating invalid `rgb(oklch(...))` in browsers) that caused navigation tabs, labels, and icons to vanish.
+  - Restored clear, high-contrast typography, sharp brand logo (`<Logo />`), active indicator states, findings badges, and dynamic fleet status card.
+- **Login Session Persistence & Lifecycle (`AuthContext.tsx`, `App.tsx`, `apiClient.ts`)**:
+  - Preserved session state across page refreshes when a valid token and user profile exist in storage, staying directly in Mission Control (`viewMode = 'app'`).
+  - Added support for "Remember this session" toggle, saving tokens to `localStorage` when checked or `sessionStorage` for temporary tab-only sessions.
+  - Fixed resilient session verification on mount so network drops or backend engine startup do not log the user out prematurely.
+  - Prevented 401 Unauthorized responses during `/auth/login` attempts from triggering a global session wipe.
+- **Login & Registration Error/Success Messaging (`apiClient.ts`, `AuthPage.tsx`)**:
+  - Enhanced API client error parsing to extract FastAPI's `{"detail": "..."}` response payloads, ensuring clear messages (*"User with email already exists"*, *"Invalid email or password"*) are surfaced instead of generic 400 Bad Request errors.
+  - Added dismissable alert banners with real-time field clearing as the user types.
+  - Added success toasts on authentication and account creation.
+- **Static & Mock Data Cleanup (`sentinelData.ts`, `OverviewPage.tsx`, `LandingPage.tsx`, `ModulePage.tsx`)**:
+  - Removed stale static dummy datasets (`feed`, `issues`, `modules`) from `sentinelData.ts`.
+  - Removed hardcoded fallback counts (`'83.0'`, `'118'`) and fake defect risk bars in `OverviewPage.tsx`, computing defect density dynamically from live AST scan reports and showing a clean state when 0 violations exist.
+  - Updated `LandingPage.tsx` live telemetry feed to show a clean state rather than hardcoded mock events when no audit events exist.
+
+---
+
+## [0.7.2] - 2026-10-29
+
+### Industry-Standard Authentication & Logo Polish
+
+#### Changed
+- **Logo Brand Presentation (`ui.tsx`)**:
+  - Removed duplicate `DevSentinel` text next to `devsentinel-logo.png` (which already encapsulates brand icon and typography), ensuring a crisp, uncluttered header.
+- **Enterprise Authentication Overhaul (`AuthPage.tsx`)**:
+  - Removed "One-Click Demo" tab and persona card list.
+  - Streamlined Registration to a clean, industry-standard 4-field developer sign-up (Full Name, Work Email, Password, Confirm Password).
+  - Automatically binds the active repository workspace from VS Code/environment and defaults governance role without burdening the user with manual inputs.
+  - Added independent password reveal/hide buttons (`Eye`/`EyeOff`) to both Password and Confirm Password fields.
+  - Real-time password strength scoring and dynamic confirmation matching indicator.
+  - Fully bound to backend SQLite database endpoints `POST /auth/login` and `POST /auth/register`.
+
+---
+
 ## [0.7.1] - 2026-10-29
 
 ### Dynamic Telemetry & Full API/Database Integration

@@ -66,9 +66,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   // Derive all metrics purely from live backend report
   const complianceScore = report?.health_score?.score !== undefined
     ? Number(report.health_score.score).toFixed(1)
-    : '83.0';
+    : (loading ? '—' : '100.0');
   const totalViolations = report?.total_violations ?? 0;
-  const securityGrade = report?.health_score?.grade || (totalViolations > 10 ? 'B' : 'A');
+  const securityGrade = report?.health_score?.grade || (loading ? '—' : totalViolations > 10 ? 'B' : 'A');
   const filesScanned = report?.total_files_scanned ?? 0;
 
   const metrics = [
@@ -77,14 +77,14 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
       value: complianceScore,
       delta: `${filesScanned} files scanned`,
       icon: ShieldCheck,
-      bar: Math.min(100, Number(complianceScore)),
+      bar: Math.min(100, Number(complianceScore) || 100),
     },
     {
       label: 'Security Grade',
       value: securityGrade,
-      delta: report?.health_score?.rating || 'Good',
+      delta: report?.health_score?.rating || (totalViolations === 0 ? 'Optimal' : 'Good'),
       icon: LockKeyhole,
-      bar: Math.min(100, Math.max(20, Number(complianceScore))),
+      bar: Math.min(100, Math.max(20, Number(complianceScore) || 100)),
     },
     {
       label: 'Active Violations',
@@ -95,10 +95,10 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
     },
     {
       label: 'Indexed Components',
-      value: registryCount > 0 ? String(registryCount) : '118',
-      delta: 'AST components indexed',
+      value: loading ? '—' : String(registryCount),
+      delta: `${registryCount} AST components indexed`,
       icon: GitBranch,
-      bar: Math.min(100, Math.max(30, registryCount)),
+      bar: Math.min(100, Math.max(10, registryCount)),
     },
   ];
 
@@ -122,16 +122,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
     moduleCounts[mod] = (moduleCounts[mod] || 0) + 1;
   });
 
-  const topRiskModules = Object.entries(moduleCounts).length > 0
-    ? Object.entries(moduleCounts).map(([name, count]) => ({ name, v: count }))
-    : [
-        { name: 'API', v: 4 },
-        { name: 'Standards', v: 6 },
-        { name: 'Analyzer', v: 3 },
-        { name: 'Reporter', v: 2 },
-        { name: 'Core', v: 1 },
-      ];
-
+  const topRiskModules = Object.entries(moduleCounts).map(([name, count]) => ({ name, v: count }));
   const maxRisk = Math.max(...topRiskModules.map((m) => m.v), 1);
 
   return (
@@ -202,6 +193,32 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           </div>
         }
       />
+
+      {/* Zero State / Onboarding Guide when user has no workspace connected */}
+      {report?.is_empty_workspace && (
+        <div className="rounded-2xl border border-primary/25 bg-card p-6 shadow-sm">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                <span className="eyebrow text-primary">Onboarding · User Workspace Required</span>
+              </div>
+              <h2 className="text-lg font-bold text-foreground mt-1">Welcome to DevSentinel Mission Control</h2>
+              <p className="text-xs text-muted-foreground mt-1 max-w-xl">
+                Your account is ready. Each user maintains isolated project repositories. Connect your codebase directory in Settings to run real-time static analysis and enforce AI guardrails.
+              </p>
+            </div>
+            <Button
+              variant="default"
+              onClick={() => onNavigateTab('settings')}
+              className="gap-2 shrink-0 text-xs"
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              Connect Project in Settings
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Top 4 Metrics Row */}
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
@@ -298,26 +315,33 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           subtitle="Real defect density grouped by codebase module"
           right={<span className="eyebrow">{totalViolations} issues</span>}
         >
-          <div className="flex h-48 items-end justify-between gap-3 pt-6 pb-2">
-            {topRiskModules.map((item) => {
-              const heightPct = Math.round((item.v / maxRisk) * 110);
-              return (
-                <div key={item.name} className="flex flex-1 flex-col items-center gap-2">
-                  <span className="font-mono text-xs text-muted-foreground">{item.v}</span>
-                  <div
-                    className={cn(
-                      'w-full rounded-t-md transition-all duration-500',
-                      item.v >= 5 ? 'bg-destructive/80' : 'bg-primary/70'
-                    )}
-                    style={{ height: `${Math.max(12, heightPct)}px` }}
-                  />
-                  <span className="text-xs text-muted-foreground font-medium truncate w-full text-center">
-                    {item.name}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          {topRiskModules.length > 0 ? (
+            <div className="flex h-48 items-end justify-between gap-3 pt-6 pb-2">
+              {topRiskModules.map((item) => {
+                const heightPct = Math.round((item.v / maxRisk) * 110);
+                return (
+                  <div key={item.name} className="flex flex-1 flex-col items-center gap-2">
+                    <span className="font-mono text-xs text-muted-foreground">{item.v}</span>
+                    <div
+                      className={cn(
+                        'w-full rounded-t-md transition-all duration-500',
+                        item.v >= 5 ? 'bg-destructive/80' : 'bg-primary/70'
+                      )}
+                      style={{ height: `${Math.max(12, heightPct)}px` }}
+                    />
+                    <span className="text-xs text-muted-foreground font-medium truncate w-full text-center">
+                      {item.name}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="py-12 text-center text-xs font-mono text-muted-foreground flex flex-col items-center justify-center gap-2">
+              <Check className="h-6 w-6 text-emerald-600" />
+              <span>Clean workspace — No module violations detected.</span>
+            </div>
+          )}
         </Panel>
       </div>
 
